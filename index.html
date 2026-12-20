@@ -162,7 +162,14 @@
       .segments{display:flex; gap:5px; flex:1;}
       .seg{height:6px; flex:1; border-radius:99px; background:var(--line);}
       .seg.done{background:var(--good);}
+      .seg.skipped{background:var(--muted); opacity:.4;}
       .seg.now{background:var(--accent);}
+      /* skipping is a normal choice, not a failure state */
+      .btn.skip{background:transparent; color:var(--muted); border:1.5px solid var(--line);
+        font-size:16px; min-height:52px; margin-top:10px;}
+      .skip-note{background:rgba(143,209,79,.16); border:1.5px solid rgba(143,209,79,.55);
+        border-radius:16px; padding:12px 16px; margin-bottom:12px; font-weight:700;}
+      .pill.skipped{background:var(--surface2); color:var(--muted); border:1.5px solid var(--line);}
       .ex-photo img{aspect-ratio:16/9;}
       .target-line{display:flex; flex-wrap:wrap; gap:8px; margin:12px 0;}
       .set-row{background:var(--surface); border-radius:18px; box-shadow:var(--shadow);
@@ -704,6 +711,8 @@
        nextSet is the next undone set index, or -1 when the exercise is done.
        Transient on purpose — it is a pause, not progress. */
     var breather = null, breatherCount = 0, highlightSet = -1;
+    /* coach line shown on the exercise after a skip — transient, like the breather */
+    var skipNote = null;
     var BREATHER_LINES = [
       "Breathe. Shake it out.",
       "Nice set. Catch your breath.",
@@ -1038,22 +1047,31 @@
         + '<div class="stat"><div class="num">'+x.setsTotal+'</div><div class="lab">Sets</div></div>'
         + '<div class="stat"><div class="num">'+(x.cardioMinutes||0)+'</div><div class="lab">Cardio min</div></div>'
         + '</div>';
+      var skippedIds = x.skipped || [], partialIds = x.partial || [];
       var order = (WORKOUTS[x.workoutId] ? WORKOUTS[x.workoutId].items.map(function(it){ return it[0]; }) : [])
-        .filter(function(id){ return x.details && x.details[id]; });
+        .filter(function(id){
+          return (x.details && x.details[id]) || skippedIds.indexOf(id)>=0;
+        });
       Object.keys(x.details||{}).forEach(function(id){ if(order.indexOf(id)<0) order.push(id); });
+      skippedIds.forEach(function(id){ if(order.indexOf(id)<0) order.push(id); });
       if(!order.length){
         h += '<div class="card pad"><p class="muted" style="margin:0">No sets were ticked off in this one — but you showed up, and that counted.</p></div>';
       } else {
         h += '<div class="card">';
         order.forEach(function(id){
           var ex = EX[id]; if(!ex) return;
+          var doneSets = (x.details && x.details[id]) || [];
           h += '<div class="detail-ex">'+thumbHTML(ex)
             + '<div class="grow"><h3>'+esc(ex.name)+'</h3>'
             + '<span class="muted small">'+esc(ex.muscle)+'</span>'
             + '<div class="set-chips">'
-            + x.details[id].map(function(s,i){
-                return '<span class="set-chip">Set '+(i+1)+' · '+setLabel(s, id)+'</span>';
-              }).join("")
+            + (doneSets.length
+                ? doneSets.map(function(s,i){
+                    return '<span class="set-chip">Set '+(i+1)+' · '+setLabel(s, id)+'</span>';
+                  }).join("")
+                  + (partialIds.indexOf(id)>=0
+                      ? '<span class="pill skipped">Rest skipped — these sets count</span>' : '')
+                : '<span class="pill skipped">Skipped</span>')
             + '</div></div></div>';
         });
         h += '</div>';
@@ -1063,6 +1081,10 @@
         h += '<h2 class="section-title">Cardio finisher</h2><div class="card pad">'
           + '<h3>'+(machine ? esc(machine.name) : "Cardio")+'</h3>'
           + '<p class="muted" style="margin:4px 0 0">'+x.cardioMinutes+' minutes. Steady work.</p></div>';
+      } else if(x.cardioSkipped){
+        h += '<h2 class="section-title">Cardio finisher</h2><div class="card pad">'
+          + '<span class="pill skipped">Skipped</span>'
+          + '<p class="muted" style="margin:8px 0 0">No problem — the rest of the workout counted.</p></div>';
       }
       h += '<button class="btn ghost" style="margin-top:18px" data-action="delete-history" data-i="'+detailIdx+'">Delete this workout</button>';
       return h;
@@ -1108,7 +1130,7 @@
       store.session = { workoutId:id, date:todayKey(), idx:0, sets:sets, nudge:nudge,
         cardio:{machine:w.cardio.machine, minutes:w.cardio.minutes, skipped:false} };
       markVisited(); /* starting counts — you showed up */
-      breather=null; highlightSet=-1;
+      breather=null; highlightSet=-1; skipNote=null;
       save(); view="session"; render();
     }
     function sess(){ return store.session; }
@@ -1118,8 +1140,14 @@
       var s = sess(), w = WORKOUTS[s.workoutId], total = totalSteps();
       var h = '<div class="sess-top"><button class="icon-btn" data-action="quit" aria-label="Leave workout">'+ICON.x+'</button>'
         + '<div class="segments">';
-      for(var i=0;i<total;i++) h += '<span class="seg'+(i<s.idx?" done":i===s.idx?" now":"")+'"></span>';
+      for(var i=0;i<total;i++){
+        var segCls = i===s.idx ? " now" : i>s.idx ? ""
+          : (i<w.items.length && !(s.sets[w.items[i][0]]||[]).some(function(x){ return x.done; }))
+            ? " skipped" : " done";
+        h += '<span class="seg'+segCls+'"></span>';
+      }
       h += '</div></div>'
+        + (skipNote ? '<div class="skip-note" role="status">'+esc(skipNote)+'</div>' : '')
         + '<p class="muted small" style="margin:0 2px 12px;font-weight:700">'
         + (s.idx < w.items.length
             ? esc(w.name)+' · Exercise '+(s.idx+1)+' of '+w.items.length
@@ -1156,8 +1184,18 @@
                 : core ? 'First time — slow and controlled. Quality over count.'
                 : 'First time — start light. Form first.') + '</p>';
         }
-        h += '<button class="btn secondary" style="margin-top:14px" data-action="open-guide" data-id="'+exId+'">Show me how</button>'
-          + '</div></div>';
+        h += '<button class="btn secondary" style="margin-top:14px" data-action="open-guide" data-id="'+exId+'">Show me how</button>';
+        var doneCount = s.sets[exId].filter(function(x){ return x.done; }).length;
+        if(doneCount < s.sets[exId].length){
+          h += '<button class="btn skip" data-action="skip-exercise">'
+            + (doneCount ? 'Skip the rest of this exercise' : 'Skip this exercise') + '</button>'
+            + '<p class="muted small" style="margin:8px 0 0;text-align:center">'
+            + (doneCount
+                ? 'Sets you ticked stay logged. The rest still counts.'
+                : 'Busy machine, sore, not feeling it — skip it. Everything else still logs normally.')
+            + '</p>';
+        }
+        h += '</div></div>';
 
         s.sets[exId].forEach(function(set, si){
           var justDone = breather && breather.exId===exId && breather.setIdx===si;
@@ -1196,8 +1234,9 @@
           + '</div>'
           + '<div class="steppers">' + stepperHTML("Minutes","cardio-min",0,s.cardio.minutes,1) + '</div>'
           + '<button class="btn secondary" style="margin-top:14px" data-action="open-guide" data-id="'+machine+'">Show me how</button>'
-          + '</div></div>'
-          + '<button class="btn ghost" data-action="skip-cardio">Skip cardio today</button>';
+          + '<button class="btn skip" data-action="skip-cardio">Skip cardio &amp; finish</button>'
+          + '<p class="muted small" style="margin:8px 0 0;text-align:center">Everything you logged still counts.</p>'
+          + '</div></div>';
       }
       return h;
     }
@@ -1237,20 +1276,27 @@
 
     function finishWorkout(){
       var s = sess(), w = WORKOUTS[s.workoutId];
-      var details = {}, setsTotal = 0, exercisesDone = 0;
+      var details = {}, setsTotal = 0, exercisesDone = 0, skipped = [], partial = [];
       w.items.forEach(function(item){
         var doneSets = s.sets[item[0]].filter(function(x){ return x.done; })
           .map(function(x){ return {w:+x.weight||0, r:+x.reps||0}; });
-        if(doneSets.length){ details[item[0]] = doneSets; setsTotal += doneSets.length; exercisesDone++; }
+        if(doneSets.length){
+          details[item[0]] = doneSets; setsTotal += doneSets.length; exercisesDone++;
+          if(doneSets.length < s.sets[item[0]].length) partial.push(item[0]);
+        } else {
+          /* skipped: no sets, no chart entry — just named honestly in history */
+          skipped.push(item[0]);
+        }
       });
       var entry = { date:s.date, workoutId:s.workoutId, name:w.name, setsTotal:setsTotal,
-        exercisesDone:exercisesDone,
+        exercisesDone:exercisesDone, skipped:skipped, partial:partial,
         cardioMinutes: s.cardio.skipped ? 0 : (+s.cardio.minutes||0),
+        cardioSkipped: !!s.cardio.skipped,
         cardioMachine: s.cardio.skipped ? null : s.cardio.machine, details:details };
       store.history.push(entry);
       markVisited(entry.date); markVisited(); /* finished = visited, cardio included */
       store.session = null; save();
-      finishData = entry; view = "finish"; breather=null; highlightSet=-1; render();
+      finishData = entry; view = "finish"; breather=null; highlightSet=-1; skipNote=null; render();
     }
     function finishHTML(){
       var f = finishData, info = streakInfo();
@@ -1269,6 +1315,13 @@
         + '<div class="stat"><div class="num">'+f.setsTotal+'</div><div class="lab">Sets</div></div>'
         + '<div class="stat"><div class="num">'+f.cardioMinutes+'</div><div class="lab">Cardio min</div></div>'
         + '</div>'
+        + ((f.skipped && f.skipped.length) || f.cardioSkipped
+            ? '<p class="muted" style="text-align:center;margin:0 0 18px">'
+              + (f.skipped && f.skipped.length
+                  ? f.skipped.length+(f.skipped.length===1?' exercise':' exercises')+' skipped — no problem. ' : '')
+              + (f.cardioSkipped ? 'Cardio skipped — no problem. ' : '')
+              + 'What you did counts.</p>'
+            : '')
         + '<button class="btn" data-action="done-home">Done</button>'
         + '<button class="btn ghost" data-action="view-progress">See your progress</button>';
     }
@@ -1307,6 +1360,18 @@
       $("sheet").classList.add("open"); $("scrim").classList.add("open");
     }
 
+    /* Leaving an exercise with sets undone is a skip, however you leave it —
+       the Skip button or plain Next. Either way: no dialog, no guilt. */
+    function leaveNote(s, w){
+      if(s.idx >= w.items.length) return null;
+      var sets = s.sets[w.items[s.idx][0]] || [];
+      var done = sets.filter(function(x){ return x.done; }).length;
+      if(done >= sets.length) return null;
+      return done
+        ? "No problem. Moving on — the sets you logged stay."
+        : "No problem. Moving on — the rest still counts.";
+    }
+
     /* ================= events ================= */
     document.addEventListener("click", function(e){
       var el = e.target.closest("[data-action]");
@@ -1326,12 +1391,12 @@
         save(); render();
       }
       else if(a==="start"){ startWorkout(el.getAttribute("data-w")); }
-      else if(a==="resume"){ view="session"; render(); }
+      else if(a==="resume"){ skipNote=null; view="session"; render(); }
       else if(a==="discard-session"){ store.session=null; save(); render(); }
       else if(a==="open-guide"){ openGuide(el.getAttribute("data-id")); }
       else if(a==="close-guide"){ closeGuide(); }
       else if(a==="quit"){ openConfirm(); }
-      else if(a==="confirm-quit"){ closeGuide(); breather=null; highlightSet=-1; view="today"; render(); }
+      else if(a==="confirm-quit"){ closeGuide(); breather=null; highlightSet=-1; skipNote=null; view="today"; render(); }
       else if(a==="delete-history"){
         var removedEntry = store.history.splice(+el.getAttribute("data-i"),1)[0];
         if(removedEntry && !store.history.some(function(x){ return x.date===removedEntry.date; })){
@@ -1341,19 +1406,19 @@
         save(); render();
       }
       else if(a==="done-home"){ view="today"; render(); }
-      else if(a==="prev"){ breather=null; highlightSet=-1; sess().idx = Math.max(0, sess().idx-1); save(); render(); }
-      else if(a==="next"){
+      else if(a==="prev"){ breather=null; highlightSet=-1; skipNote=null; sess().idx = Math.max(0, sess().idx-1); save(); render(); }
+      else if(a==="next" || a==="skip-exercise"){
         var s = sess(), w = WORKOUTS[s.workoutId];
         breather=null; highlightSet=-1;
         if(s.idx >= w.items.length){ finishWorkout(); }
-        else { s.idx++; save(); render(); }
+        else { skipNote = leaveNote(s, w); s.idx++; save(); render(); }
       }
       else if(a==="skip-cardio"){ sess().cardio.skipped = true; save(); finishWorkout(); }
       else if(a==="cardio-machine"){ sess().cardio.machine = el.getAttribute("data-m"); sess().cardio.skipped=false; save(); render(true); }
       else if(a==="set-toggle"){
         var s2 = sess(), w2 = WORKOUTS[s2.workoutId], exId = w2.items[s2.idx][0];
         var si = +el.getAttribute("data-set"), set = s2.sets[exId][si];
-        set.done = !set.done; highlightSet = -1;
+        set.done = !set.done; highlightSet = -1; skipNote = null;
         if(set.done){
           var nextSet = -1;
           for(var k=si+1;k<s2.sets[exId].length;k++){ if(!s2.sets[exId][k].done){ nextSet=k; break; } }
