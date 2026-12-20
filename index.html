@@ -215,6 +215,16 @@
       .more-detail[open] summary::after{content:"−";}
       .guide-h{font-size:14px; font-weight:800; letter-spacing:.07em; text-transform:uppercase;
         color:var(--muted); margin:20px 0 8px;}
+      /* watch-on-YouTube button in every guide */
+      .watch-btn{display:flex; align-items:center; gap:14px; width:100%; margin-top:16px;
+        background:#e62117; color:#fff; text-decoration:none; text-align:left;
+        padding:14px 18px; border-radius:16px; min-height:64px; box-shadow:var(--shadow);}
+      .watch-btn:active{transform:scale(.985);}
+      .watch-btn .play{flex:none; width:42px; height:42px; border-radius:50%;
+        background:rgba(255,255,255,.22); display:flex; align-items:center; justify-content:center;}
+      .watch-btn .play svg{width:20px; height:20px; margin-left:3px;}
+      .watch-btn .watch-main{display:block; font-weight:800; font-size:19px; line-height:1.2;}
+      .watch-btn .watch-meta{display:block; font-size:14px; font-weight:600; color:rgba(255,255,255,.88); margin-top:2px;}
       /* calm breather between sets — no clock, just a friendly pause */
       .breather{margin-top:12px; background:linear-gradient(135deg,var(--navy2),var(--navy));
         color:#fff; border-radius:22px; box-shadow:var(--shadow); padding:20px 18px 18px; text-align:center;
@@ -423,6 +433,47 @@
       "elliptical":["Hold the moving handles, stand tall.","Resistance you can actually feel.","Steady pace — arms and legs together."],
       "bike":["Seat set so your knee stays slightly bent.","Resistance you can actually feel.","Smooth, steady pedalling."]
     };
+    /* One short YouTube form video per exercise. Every ID below was checked
+       against YouTube (title + channel) so it really is that exercise.
+       Opens in a new tab — the workout stays exactly where it was. */
+    var VIDEO = {
+      "smith-bench":{id:"z_r6hDOYtO0",channel:"ScottHermanFitness",mins:"1:54"},
+      "chest-press":{id:"sqNwDkUU_Ps",channel:"PureGym",mins:"1:01"},
+      "incline-press":{id:"IP4oeKh1Sd4",channel:"Max Euceda",mins:"2:00"},
+      "lat-pulldown":{id:"43hWj8mfYGY",channel:"Max Euceda",mins:"2:00"},
+      "cable-row":{id:"vwHG9Jfu4sw",channel:"Max Euceda",mins:"2:00"},
+      "one-arm-row":{id:"dFzUjzfih7k",channel:"Max Euceda",mins:"2:00"},
+      "lateral-raise":{id:"PzsMitRdI_8",channel:"Max Euceda",mins:"2:01"},
+      "face-pull":{id:"rep-qVOkqgk",channel:"ScottHermanFitness",mins:"2:43"},
+      "tricep-pushdown":{id:"qHDrQglWgS4",channel:"Buff Dudes Workouts",mins:"1:24"},
+      "db-curl":{id:"av7-8igSXTs",channel:"LIVESTRONG",mins:"1:42"},
+      "overhead-ext":{id:"57fWTQID-1Y",channel:"Colossus Fitness",mins:"2:04"},
+      "smith-squat":{id:"AHnX-aimA4E",channel:"ScottHermanFitness",mins:"2:16"},
+      "leg-press":{id:"8EMbB0tCn7Q",channel:"Goodlife Health Clubs",mins:"0:51"},
+      "leg-extension":{id:"YyvSfVjQeL0",channel:"ScottHermanFitness",mins:"2:41"},
+      "leg-curl":{id:"fK0uZ3KRZRI",channel:"Planet Fitness Beginner",mins:"1:22"},
+      "rdl":{id:"uUjqvxEWcbo",channel:"Mobility Doc",mins:"2:36"},
+      "lunge":{id:"kRzcRkKy1ns",channel:"Kelly Matthews",mins:"3:46"},
+      "kettlebell-swing":{id:"bDCeXbMJVNs",channel:"Zack Henderson",mins:"2:59"},
+      "calf-standing":{id:"rtiRoUtESHE",channel:"RCA Fitness",mins:"1:26"},
+      "calf-seated":{id:"fFWpWJy8ybU",channel:"Live Lean TV",mins:"0:46"},
+      "treadmill":{id:"NAsObfFJXvE",channel:"Live Lean TV",mins:"1:53"},
+      "elliptical":{id:"sHMemwz_HPU",channel:"Planet Fitness",mins:"1:32"},
+      "bike":{id:"NwwDBARCGgo",channel:"PureGym",mins:"1:01"}
+    };
+    function videoHTML(id, ex){
+      var v = VIDEO[id];
+      var href = v ? "https://www.youtube.com/watch?v="+v.id
+                   : "https://www.youtube.com/results?search_query="
+                     + encodeURIComponent(ex.name+" proper form beginner");
+      var meta = v ? v.mins+" on YouTube · "+v.channel+" — opens outside, come back when ready"
+                   : "On YouTube — opens outside, come back when ready";
+      return '<a class="watch-btn" href="'+href+'" target="_blank" rel="noopener noreferrer"'
+        + ' aria-label="Watch how to do '+esc(ex.name)+' on YouTube (opens in a new tab)">'
+        + '<span class="play" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l13-7.5z"/></svg></span>'
+        + '<span><span class="watch-main">Watch how to do it</span>'
+        + '<span class="watch-meta">'+esc(meta)+'</span></span></a>';
+    }
 
     /* ================= storage ================= */
     var KEY = "workoutApp.v1";
@@ -655,7 +706,7 @@
     function libraryHTML(){
       var h = '<div class="toprow"><div><div class="eyebrow">Exercise library</div>'
         + '<h1>Know your moves</h1></div></div>'
-        + '<p class="muted" style="margin:0 2px">Tap one. Photo plus 3 steps — that is it.</p>';
+        + '<p class="muted" style="margin:0 2px">Tap one. Photo, 3 steps, and a short video.</p>';
       LIB_GROUPS.forEach(function(g){
         h += '<h2 class="section-title lib-group">'+g+'</h2><div class="card">';
         Object.keys(EX).forEach(function(id){
@@ -830,6 +881,7 @@
         + '<div class="target-line"><span class="pill">'+esc(ex.equip)+'</span></div>'
         + '<ol class="steps">'
         + (SHORT[id] || ex.steps.slice(0,3)).map(function(s){ return '<li>'+esc(s)+'</li>'; }).join("") + '</ol>'
+        + videoHTML(id, ex)
         + '<details class="more-detail"><summary>More detail</summary>'
         + '<div class="guide-h">Form cues</div><ul class="cue-list">'
         + ex.cues.map(function(c){ return '<li>'+esc(c)+'</li>'; }).join("") + '</ul>'
