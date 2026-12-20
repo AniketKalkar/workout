@@ -4,6 +4,20 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
     <meta name="color-scheme" content="light dark" />
+    <!-- PWA packaging: manifest.json, sw.js and the icon PNGs live
+         alongside index.html (GitHub Pages repo root), so every
+         reference here is a plain relative filename. -->
+    <link rel="manifest" href="manifest.json" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#eef1f7" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0b1120" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="Workout" />
+    <link rel="apple-touch-icon" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAALQAAAC0CAIAAACyr5FlAAACnUlEQVR4nO3dQW5SURSAYTDOOutUBx2oC3EdLsbFuCrtUPfhgIkx/ATa5L1zy/dNacLh5H8XSCEcHx6fDnDOu70HYC5xkMRBEgdJHCRxkMRBEgdJHCRxkMRBEgdJHCRxkMRBEgdJHCRxkMRBEgdJHCRxkMRBEgdJHCRxkMRBEgdJHCRxkMRBEgdJHCRxkMRBEgdJHCRxkMRBEgdJHCRxkMRBEgdJHCRxkMRBEgdJHCRxkMRBEgdJHCRxkMRBer/x/f359rFu+vDj95aTjDVnRcfNfnT4wmP+1z0nMm1FGz2tXPmwb/rLN2bgirzmIG0Rx62l3+HhMXNFTg6SOEhbv5V9mbOn6Crva9YdfoGTo55fl3hpsvTw0+O4vMThK156+MP8ONjR6DiuubbGXn9LD38yOg72JQ6SOEjiIImDJA6SOEjiIImDJA6SOEjiIImDJA6SOEhrfIb0sl/PP/ce4ZzvX/ee4LWcHCRxkMRBEgdJHCRxkMRBEgdJHCRxkMRBEgdJHKS38F/Zz5++7D3CGcO/QX8NJwdJHCRxkMRBEgdJHCRxkMRBEgdJHCRxkMRBEgdJHCRxkEbHcc3PGY39yaOlhz8ZHQf7mh7H5Wtr+JW39PCH+XEceonzl3tYfPg1PkO6xCrLusMvcHKwF3GQtojj1nN13XP4xWauyMlB2iiO60u/w2PjZOCKjg+PT9vc08mF74HdbRb/mbOireNgIV5zkMRBEgdJHCRxkMRBEgdJHCRxkMRBEgdJHCRxkMRBEgdJHCRxkMRBEgdJHCRxkMRBEgdJHCRxkMRBEgdJHCRxkMRBEgdJHCRxkMRBEgdJHCRxkMRBEgdJHCRxkMRBEgdJHCRxkMRBEgdJHCRxkMRBEgdJHCRxkMRBEgfpLwWRXsins6KCAAAAAElFTkSuQmCC" />
+    <!-- icon-192.png / icon-512.png are referenced from manifest.json;
+         no favicon link to them here, so previews without the PWA
+         files stay free of failed-request console errors. -->
     <link rel="icon" href="data:," />
     <title>Workout</title>
     <style>
@@ -134,6 +148,17 @@
         .day .dlab{font-size:10px;}
         .week::before{top:50px;}
       }
+      /* iPhone install hint (Home, iOS Safari, not yet installed) */
+      .install-hint{display:flex; align-items:flex-start; gap:14px; margin-bottom:16px;}
+      .install-hint .share-badge{width:46px; height:46px; flex:none; border-radius:14px;
+        background:var(--chip); color:var(--chip-ink);
+        display:flex; align-items:center; justify-content:center;}
+      .install-hint .share-badge svg{width:24px; height:24px;}
+      .install-hint .grow{flex:1; min-width:0;}
+      .install-hint h2{font-size:18px;}
+      .install-hint p{margin:3px 0 0; color:var(--muted); font-size:15px;}
+      .install-hint .dismiss{flex:none; width:40px; height:40px; border-radius:12px;
+        display:flex; align-items:center; justify-content:center; color:var(--muted);}
       .section-title{margin:26px 2px 12px; font-size:20px;}
       .wrow{display:flex; align-items:center; gap:14px; width:100%; text-align:left; padding:12px; }
       .wrow + .wrow{border-top:1px solid var(--line);}
@@ -765,7 +790,8 @@
       library:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19a2 2 0 0 1 2-2h13"/></svg>',
       chart:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4v16h16"/><path d="M7 15l4-5 3 3 5-7"/></svg>',
       trash:'<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>',
-      x:'<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 5l14 14M19 5L5 19"/></svg>'
+      x:'<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 5l14 14M19 5L5 19"/></svg>',
+      share:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3M8 6l4-4 4 4"/><path d="M5 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6a2 2 0 0 0-2-2h-1"/></svg>'
     };
     function photoHTML(ex, extraClass, eager){
       return '<div class="photo '+(extraClass||"")+'">'
@@ -826,6 +852,34 @@
         + '</div></nav>';
     }
 
+    /* ================= install hint =================
+       iPhone Safari has no install prompt, so Home carries one gentle,
+       dismissible hint — only in iOS Safari, only until the app is on
+       the home screen (standalone), and never again once dismissed. */
+    var INSTALL_HINT_KEY = "workoutApp.installHintDismissed";
+    function showInstallHint(){
+      try{ if(localStorage.getItem(INSTALL_HINT_KEY)) return false; }catch(e){}
+      var standalone = window.navigator.standalone === true
+        || (window.matchMedia
+            && window.matchMedia("(display-mode: standalone)").matches);
+      if(standalone) return false;
+      var ua = navigator.userAgent || "";
+      var isIOS = /iP(hone|ad|od)/.test(ua)
+        || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+      var isSafari = /Safari/.test(ua) && !/CriOS|FxiOS|EdgiOS|OPiOS|OPT\//.test(ua);
+      return isIOS && isSafari;
+    }
+    function installHintHTML(){
+      if(!showInstallHint()) return "";
+      return '<section class="card pad install-hint" aria-label="Add Workout to your home screen">'
+        + '<div class="share-badge" aria-hidden="true">'+ICON.share+'</div>'
+        + '<div class="grow"><h2>Put Workout on your home screen</h2>'
+        + '<p>Tap the <strong>Share</strong> button in Safari, then '
+        + '<strong>Add to Home Screen</strong>. It opens full screen, like an app.</p></div>'
+        + '<button class="dismiss" data-action="dismiss-install" aria-label="Dismiss install hint">'
+        + ICON.x+'</button></section>';
+    }
+
     /* ================= home ================= */
     function homeHTML(){
       var now = new Date(), idx = mondayIndex(now), todayId = WEEK[idx];
@@ -870,7 +924,8 @@
         + '</div></div>'
         + streakBarHTML(info, streakAction)
         + weekHTML
-        + '</section>';
+        + '</section>'
+        + installHintHTML();
 
       if(store.session){
         var sw = WORKOUTS[store.session.workoutId];
@@ -1551,6 +1606,10 @@
       }
       else if(a==="back-detail"){ view = detailReturn; render(); }
       else if(a==="view-progress"){ view = "progress"; render(); }
+      else if(a==="dismiss-install"){
+        try{ localStorage.setItem(INSTALL_HINT_KEY, "1"); }catch(e){}
+        render(true);
+      }
       else if(a==="mark-visited"){ markVisited(); save(); render(); }
       else if(a==="undo-visit"){
         store.visits = store.visits.filter(function(v){ return v!==todayKey(); });
@@ -1720,6 +1779,24 @@
       }, {passive:false});
       document.addEventListener("dblclick", function(e){ e.preventDefault(); }, {passive:false});
       document.addEventListener("gesturestart", function(e){ e.preventDefault(); }, {passive:false});
+    })();
+
+    /* PWA: register the service worker (sw.js sits alongside this page
+       on GitHub Pages) so the installed app works offline. Guarded to
+       stay silent where service workers are unsupported, the page is
+       not on http(s), or sw.js is absent (preview environments) —
+       the app itself never depends on it. */
+    (function(){
+      if(!("serviceWorker" in navigator)) return;
+      if(location.protocol !== "https:" && location.protocol !== "http:") return;
+      function registerSW(){
+        try{
+          var p = navigator.serviceWorker.register("sw.js");
+          if(p && p.catch) p.catch(function(){});
+        }catch(e){}
+      }
+      if(document.readyState === "complete") registerSW();
+      else window.addEventListener("load", registerSW);
     })();
 
     render();
