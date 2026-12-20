@@ -71,10 +71,41 @@
 
       /* ---------- home ---------- */
       .toprow{display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:14px;}
-      .hero .photo img{aspect-ratio:16/9;}
+      .date-line{margin:2px 2px 12px;}
+      .streak-hero{background:linear-gradient(135deg,var(--navy2),var(--navy)); color:#fff;
+        border-radius:var(--radius); box-shadow:var(--shadow); padding:18px 18px 16px; margin-bottom:16px;}
+      .streak-main{display:flex; align-items:center; gap:16px;}
+      .flame-badge{width:58px;height:58px;flex:none;border-radius:50%;background:var(--accent);
+        display:flex;align-items:center;justify-content:center;color:#fff;}
+      .flame-badge svg{width:32px;height:32px;}
+      .streak-num{font-size:56px; line-height:1; font-weight:800; letter-spacing:-.02em;}
+      .streak-num span{font-size:20px; font-weight:700; color:#cfe0ff; letter-spacing:0;}
+      .streak-coach{margin:6px 0 0; color:#cfe0ff; font-size:16px;}
+      .streak-total{margin:3px 0 0; color:#9fc0ff; font-size:14px; font-weight:700;}
+      .streak-bar{height:10px; border-radius:99px; background:rgba(255,255,255,.18); overflow:hidden; margin-top:16px;}
+      .streak-fill{height:100%; border-radius:99px; background:var(--lime); transition:width .45s ease;}
+      .streak-row{display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-top:10px;}
+      .streak-best{font-size:14px; font-weight:700; color:#cfe0ff;}
+      .mark-btn{background:var(--lime); color:#12264d; font-weight:800; font-size:15px;
+        padding:10px 16px; border-radius:999px; min-height:42px;}
+      .mark-btn:active{transform:scale(.98);}
+      .visited-pill{display:inline-flex; align-items:center; gap:6px; background:rgba(255,255,255,.14);
+        color:#fff; font-weight:800; font-size:14px; padding:9px 14px; border-radius:999px; min-height:42px;}
+      .undo-btn{color:#cfe0ff; font-size:14px; font-weight:700; text-decoration:underline; padding:9px 4px; min-height:42px;}
+      .streak-hero .week{padding:16px 0 0;}
+      .streak-hero .day .dow{color:#9fc0ff;}
+      .streak-hero .day .dot{background:#1d335f; border-color:#33507f; color:#dbe7ff; position:relative; z-index:1;}
+      .streak-hero .day.done .dot{background:var(--lime); border-color:var(--lime); color:#12264d;}
+      .streak-hero .day.today .dot{border-color:var(--accent); color:#fff; box-shadow:0 0 0 3px rgba(255,90,31,.35);}
+      .streak-hero .day.today.done .dot{color:#12264d;}
+      .streak-hero .day .dlab{color:#b9cbe8;}
+      .hero .photo img{aspect-ratio:21/9;}
+      .hero-title{font-size:28px; line-height:1.12; margin:4px 0 0; letter-spacing:-.01em;}
       .hero-body{padding:18px;}
       .hero-meta{display:flex; flex-wrap:wrap; gap:8px; margin:12px 0 16px;}
-      .week{display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:2px; padding:16px 10px 14px;}
+      .week{position:relative; display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:2px; padding:16px 10px 14px;}
+      .week::before{content:""; position:absolute; left:8%; right:8%; top:53px; height:2px;
+        background:rgba(255,255,255,.22); border-radius:99px;}
       .day{display:flex; flex-direction:column; align-items:center; gap:6px; min-width:0;}
       .day>*{flex:none;}
       .day .dow{font-size:11px; line-height:1.25; font-weight:800; letter-spacing:.05em; color:var(--muted); text-transform:uppercase; white-space:nowrap;}
@@ -89,6 +120,7 @@
         .day .dot{width:32px; height:32px; font-size:13px;}
         .day .dow{font-size:10px;}
         .day .dlab{font-size:10px;}
+        .week::before{top:50px;}
       }
       .section-title{margin:26px 2px 12px; font-size:20px;}
       .wrow{display:flex; align-items:center; gap:14px; width:100%; text-align:left; padding:12px; }
@@ -121,8 +153,6 @@
       .seg.now{background:var(--accent);}
       .ex-photo img{aspect-ratio:16/9;}
       .target-line{display:flex; flex-wrap:wrap; gap:8px; margin:12px 0;}
-      .nudge{background:rgba(143,209,79,.16); border:1.5px solid var(--lime); color:var(--ink);
-        border-radius:14px; padding:12px 14px; font-weight:700; margin:12px 0;}
       .set-row{background:var(--surface); border-radius:18px; box-shadow:var(--shadow);
         padding:14px 16px; margin-top:12px; border:2px solid transparent;}
       .set-row.done{border-color:var(--good);}
@@ -176,6 +206,13 @@
       .cue-list li{padding:3px 0;}
       .mistake{background:rgba(255,90,31,.1); border:1.5px solid rgba(255,90,31,.45);
         border-radius:14px; padding:12px 14px; margin-top:16px;}
+      .more-detail{margin-top:18px;}
+      .more-detail summary{display:flex; align-items:center; justify-content:space-between;
+        background:var(--surface2); border:1.5px solid var(--line); border-radius:14px;
+        padding:13px 16px; font-weight:800; font-size:16px; cursor:pointer; list-style:none;}
+      .more-detail summary::-webkit-details-marker{display:none;}
+      .more-detail summary::after{content:"+"; font-size:22px; font-weight:800; color:var(--muted); line-height:1;}
+      .more-detail[open] summary::after{content:"−";}
       .guide-h{font-size:14px; font-weight:800; letter-spacing:.07em; text-transform:uppercase;
         color:var(--muted); margin:20px 0 8px;}
       .timer{position:fixed; left:12px; right:12px; z-index:55;
@@ -200,12 +237,13 @@
         display:flex;align-items:center;justify-content:center;margin:0 auto 16px;}
       .big-check svg{width:46px;height:46px;}
       .stat-grid{display:grid; grid-template-columns:1fr 1fr; gap:12px; margin:20px 0;}
+      .stat-grid.three{grid-template-columns:repeat(3,1fr);}
       .stat{background:var(--surface); border-radius:18px; box-shadow:var(--shadow); padding:16px; text-align:center;}
       .stat .num{font-size:32px; font-weight:800; line-height:1.1;}
       .stat .lab{font-size:13px; font-weight:700; color:var(--muted); text-transform:uppercase; letter-spacing:.06em;}
       .lib-group{margin-top:24px;}
       @media (prefers-reduced-motion: reduce){
-        .sheet,.scrim,.timer{transition:none;}
+        .sheet,.scrim,.timer,.streak-fill{transition:none;}
       }
     </style>
   </head>
@@ -353,12 +391,43 @@
     /* Mon..Sun */
     var WEEK = ["upperA","lowerA",null,"upperB","lowerB",null,"rest"];
     var LIB_GROUPS = ["Chest","Back","Shoulders","Arms","Legs","Calves","Cardio"];
+    /* the 3 steps that matter — everything else lives behind "More detail" */
+    var SHORT = {
+      "smith-bench":["Bench under the bar, bar over mid-chest.","Grip wide, twist to unhook.","Lower slow to your chest, press up."],
+      "chest-press":["Seat set so handles sit at mid-chest.","Back flat, feet down.","Push forward, return slow."],
+      "incline-press":["Bench on a low incline, about 30°.","Dumbbells up at shoulder height.","Press up, lower slow."],
+      "lat-pulldown":["Wide grip, knees tucked under the pad.","Pull the bar to the top of your chest.","Let it rise slow — full stretch."],
+      "cable-row":["Sit tall, feet on the pads.","Pull the handle to your belly button.","Straighten your arms slow."],
+      "one-arm-row":["Knee and hand on the bench, back flat.","Pull the dumbbell to your hip.","Lower slow. Finish, then switch sides."],
+      "lateral-raise":["Light dumbbells by your sides.","Raise out to shoulder height.","Lower slow. No swinging."],
+      "face-pull":["Rope set at face height.","Pull to your face, elbows high.","Hands end by your ears. Return slow."],
+      "tricep-pushdown":["Elbows pinned to your ribs.","Push the rope down, arms straight.","Let it rise slow."],
+      "db-curl":["Palms forward, elbows by your sides.","Curl to your shoulders, squeeze.","Lower slow. No swinging."],
+      "overhead-ext":["Rope behind your head, elbows up.","Straighten your arms overhead.","Bend slow — feel the stretch."],
+      "smith-squat":["Bar on your upper back, feet set.","Sit down and back, chest up.","Push the floor away to stand."],
+      "leg-press":["Back flat, feet shoulder-width.","Lower your knees toward your chest.","Push up — do not lock your knees."],
+      "leg-extension":["Pad resting on the front of your ankles.","Straighten your legs, squeeze your thighs.","Lower slow."],
+      "leg-curl":["Pad behind your ankles, legs straight.","Bend your knees fully, squeeze.","Straighten slow."],
+      "rdl":["Dumbbells on your thighs, knees soft.","Hips back, slide the weights down your legs.","Hips forward, squeeze your glutes."],
+      "lunge":["Step out long, torso tall.","Lower until both knees are bent.","Push through the front foot, keep walking."],
+      "kettlebell-swing":["Hinge and hike the bell between your legs.","Snap your hips — the bell floats to chest height.","Your arms are ropes. Hips do the work."],
+      "calf-standing":["Balls of your feet on a step, heels free.","Rise high onto your toes. Pause.","Lower slow into the stretch."],
+      "calf-seated":["Dumbbell on your knees, heels free.","Rise high onto your toes. Pause.","Lower slow into the stretch."],
+      "treadmill":["Incline 8–12, start at an easy speed.","Walk tall, hands off the rails.","Pace where short sentences still work."],
+      "elliptical":["Hold the moving handles, stand tall.","Resistance you can actually feel.","Steady pace — arms and legs together."],
+      "bike":["Seat set so your knee stays slightly bent.","Resistance you can actually feel.","Smooth, steady pedalling."]
+    };
 
     /* ================= storage ================= */
     var KEY = "workoutApp.v1";
-    var store = {history:[], session:null};
+    var store = {history:[], session:null, visits:[]};
     try{ var raw = localStorage.getItem(KEY); if(raw){ var p = JSON.parse(raw); if(p && p.history) store = p; } }catch(e){}
     function save(){ try{ localStorage.setItem(KEY, JSON.stringify(store)); }catch(e){} }
+    /* migrate: older data has no visits — every logged workout day was a visit */
+    if(!Array.isArray(store.visits)) store.visits = [];
+    store.history.forEach(function(h){ if(store.visits.indexOf(h.date)<0) store.visits.push(h.date); });
+    store.visits = store.visits.filter(function(v,i,a){ return a.indexOf(v)===i; }).sort();
+    save();
 
     /* ================= helpers ================= */
     function $(id){ return document.getElementById(id); }
@@ -377,18 +446,41 @@
       }
       return null;
     }
-    function computeStreak(){
-      var done = {};
-      store.history.forEach(function(h){ done[h.date]=true; });
-      var streak = 0, d = new Date();
-      for(var i=0;i<120;i++){
-        var key = dateKey(d), planned = WEEK[mondayIndex(d)];
-        var isWorkoutDay = planned && planned!=="rest";
-        if(done[key]){ streak++; }
-        else if(isWorkoutDay && i>0){ break; }
-        d.setDate(d.getDate()-1);
-      }
-      return streak;
+    /* Streak = days visited. Show up in any form — start a workout, finish
+       one, log cardio, or tap "I showed up" — and the day counts. Miss a
+       whole day and the chain resets. Best streak stays as the benchmark. */
+    function markVisited(key){
+      key = key || todayKey();
+      if(store.visits.indexOf(key)<0){ store.visits.push(key); store.visits.sort(); }
+    }
+    function streakInfo(){
+      var set = {};
+      store.visits.forEach(function(v){ set[v]=true; });
+      var visitedToday = !!set[todayKey()];
+      var d = new Date();
+      if(!visitedToday) d.setDate(d.getDate()-1); /* today is still winnable */
+      var current = 0;
+      while(set[dateKey(d)]){ current++; d.setDate(d.getDate()-1); }
+      var best = 0, run = 0, prev = null;
+      store.visits.slice().sort().forEach(function(v){
+        var parts = v.split("-"), day = new Date(+parts[0], +parts[1]-1, +parts[2]);
+        run = (prev && Math.round((day-prev)/86400000)===1) ? run+1 : 1;
+        if(run>best) best = run;
+        prev = day;
+      });
+      return {current:current, best:Math.max(best,current),
+              total:store.visits.length, visitedToday:visitedToday, set:set};
+    }
+    function dayWord(n){ return n===1 ? "day" : "days"; }
+    function streakBarHTML(info, actionHTML){
+      var pct = info.best ? Math.min(100, Math.round(info.current/info.best*100)) : 0;
+      var label;
+      if(!info.best) label = "Your best starts today";
+      else if(info.current>=info.best) label = "Best: "+info.best+" "+dayWord(info.best)+" — you are there";
+      else label = "Best: "+info.best+" "+dayWord(info.best)+" · "+(info.best-info.current+1)+" to beat it";
+      return '<div class="streak-bar"><div class="streak-fill" style="width:'+pct+'%"></div></div>'
+        + '<div class="streak-row"><span class="streak-best">'+label+'</span>'
+        + (actionHTML||"") + '</div>';
     }
     var ICON = {
       flame:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2c1 3-1.5 4.5-2.8 6C7.8 9.6 7 11 7 13a5 5 0 0 0 10 0c0-1.5-.6-2.7-1.3-3.9-.4 1-1 1.7-1.9 2.1.3-2.9-.3-6.4-1.8-9.2zM12 22a7 7 0 0 1-7-7c0-2.4 1.2-4.4 2.5-6C8.9 7.3 10.4 5.6 10.6 3c2.9 1.9 4.4 4.6 4.3 7.4.7-.5 1.3-1.2 1.7-2.1C18.3 9.9 19 11.8 19 15a7 7 0 0 1-7 7z"/></svg>',
@@ -434,16 +526,53 @@
     /* ================= home ================= */
     function homeHTML(){
       var now = new Date(), idx = mondayIndex(now), todayId = WEEK[idx];
-      var streak = computeStreak();
+      var info = streakInfo();
       var dateStr = now.toLocaleDateString(undefined,{weekday:"long",month:"long",day:"numeric"});
-      var h = '<div class="toprow"><div><div class="eyebrow">'+esc(dateStr)+'</div>'
-        + '<h1>'+(todayId && todayId!=="rest" ? "Time to train" : "Rest and recharge")+'</h1></div>'
-        + '<span class="pill streak">'+ICON.flame+streak+' workout streak</span></div>';
+
+      /* this week as a chain of visited days */
+      var monday = new Date(now); monday.setDate(now.getDate()-idx);
+      var dow = ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
+      var weekHTML = '<div class="week">';
+      for(var i=0;i<7;i++){
+        var d = new Date(monday); d.setDate(monday.getDate()+i);
+        var key = dateKey(d), plan = WEEK[i], visited = !!info.set[key];
+        var lab = plan==="rest" ? "Rest" : plan ? WORKOUTS[plan].name.replace(" "," ") : "Steps";
+        weekHTML += '<div class="day'+(visited?" done":"")+(i===idx?" today":"")+'">'
+          + '<span class="dow">'+dow[i]+'</span>'
+          + '<span class="dot">'+(visited ? "✓" : d.getDate())+'</span>'
+          + '<span class="dlab">'+esc(lab)+'</span></div>';
+      }
+      weekHTML += '</div>';
+
+      var coach = info.visitedToday
+        ? (info.current===1 ? "Day 1. Chain started." : "You showed up today. Chain alive.")
+        : info.current>0 ? "Show up today to keep it going."
+        : info.total>0 ? "Fresh chain today. One visit starts it."
+        : "Show up today. Day 1 starts the chain.";
+      var undoable = info.visitedToday && !store.session
+        && !store.history.some(function(x){ return x.date===todayKey(); });
+      var streakAction = !info.visitedToday
+        ? '<button class="mark-btn" data-action="mark-visited">✓ I showed up</button>'
+        : '<span><span class="visited-pill">✓ Visited today</span>'
+          + (undoable ? '<button class="undo-btn" data-action="undo-visit">Undo</button>' : '')
+          + '</span>';
+
+      var h = '<div class="eyebrow date-line">'+esc(dateStr)+'</div>'
+        + '<section class="streak-hero" aria-label="Your streak">'
+        + '<div class="streak-main"><div class="flame-badge">'+ICON.flame+'</div><div>'
+        + '<h1 class="streak-num">'+info.current+'<span>-day streak</span></h1>'
+        + '<p class="streak-coach">'+coach+'</p>'
+        + '<p class="streak-total">'+(info.total
+            ? info.total+' '+dayWord(info.total)+' visited in total' : 'No visits yet')+'</p>'
+        + '</div></div>'
+        + streakBarHTML(info, streakAction)
+        + weekHTML
+        + '</section>';
 
       if(store.session){
         var sw = WORKOUTS[store.session.workoutId];
         h += '<div class="card resume pad" style="margin-bottom:16px"><h2>'+esc(sw.name)+' in progress</h2>'
-          + '<p class="muted" style="margin:4px 0 14px">You left mid-workout. Pick up right where you stopped.</p>'
+          + '<p class="muted" style="margin:4px 0 14px">Pick up right where you stopped.</p>'
           + '<button class="btn" data-action="resume">Resume workout</button>'
           + '<button class="btn ghost" data-action="discard-session">Discard it</button></div>';
       }
@@ -452,35 +581,19 @@
       h += '<div class="card hero">' + photoHTML(heroEx,"",true) + '<div class="hero-body">';
       if(todayId && todayId!=="rest"){
         var w = WORKOUTS[todayId];
-        h += '<div class="eyebrow">Today\'s workout</div><h1 style="margin-top:4px">'+esc(w.name)+'</h1>'
-          + '<p class="muted" style="margin:6px 0 0">'+esc(w.focus)+'. '+esc(w.coach)+'</p>'
+        h += '<div class="eyebrow">Today\'s workout</div><h2 class="hero-title">'+esc(w.name)+'</h2>'
+          + '<p class="muted" style="margin:6px 0 0">'+esc(w.focus)+'</p>'
           + '<div class="hero-meta"><span class="pill">'+w.items.length+' exercises</span>'
           + '<span class="pill">+ cardio '+esc(w.cardio.label)+'</span><span class="pill">'+esc(w.minutes)+'</span></div>'
           + '<button class="btn" data-action="start" data-w="'+todayId+'">Start '+esc(w.name)+'</button>';
       } else if(todayId==="rest"){
-        h += '<div class="eyebrow">Today</div><h1 style="margin-top:4px">Full rest day</h1>'
-          + '<p class="muted" style="margin:6px 0 0">Muscles grow on rest days. Easy walk if you feel like it — nothing more needed.</p>'
+        h += '<div class="eyebrow">Today</div><h2 class="hero-title">Full rest day</h2>'
+          + '<p class="muted" style="margin:6px 0 0">Muscles grow on rest days. Easy walk if you feel like it.</p>'
           + '<div class="hero-meta"><span class="pill">Next: Upper A on Monday</span></div>';
       } else {
-        h += '<div class="eyebrow">Today</div><h1 style="margin-top:4px">Rest day — keep moving</h1>'
-          + '<p class="muted" style="margin:6px 0 0">No lifting today. Aim for 8,000–10,000 steps, or easy cardio. Badminton counts too.</p>'
+        h += '<div class="eyebrow">Today</div><h2 class="hero-title">Rest — keep moving</h2>'
+          + '<p class="muted" style="margin:6px 0 0">No lifting today. 8–10k steps or easy cardio. Badminton counts.</p>'
           + '<div class="hero-meta"><span class="pill">Steps goal 8–10k</span></div>';
-      }
-      h += '</div></div>';
-
-      /* week dots */
-      var monday = new Date(now); monday.setDate(now.getDate()-idx);
-      var doneDates = {}; store.history.forEach(function(x){ doneDates[x.date]=true; });
-      var dow = ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
-      h += '<div class="card" style="margin-top:16px"><div class="week">';
-      for(var i=0;i<7;i++){
-        var d = new Date(monday); d.setDate(monday.getDate()+i);
-        var key = dateKey(d), plan = WEEK[i];
-        var lab = plan==="rest" ? "Rest" : plan ? WORKOUTS[plan].name.replace(" "," ") : "Steps";
-        h += '<div class="day'+(doneDates[key]?" done":"")+(i===idx?" today":"")+'">'
-          + '<span class="dow">'+dow[i]+'</span>'
-          + '<span class="dot">'+(doneDates[key] ? "✓" : d.getDate())+'</span>'
-          + '<span class="dlab">'+esc(lab)+'</span></div>';
       }
       h += '</div></div>';
 
@@ -497,9 +610,9 @@
       h += '</div>';
 
       /* history */
-      h += '<h2 class="section-title">History</h2>';
+      h += '<h2 class="section-title">Recent workouts</h2>';
       if(!store.history.length){
-        h += '<div class="card pad"><p class="muted" style="margin:0">No workouts logged yet. Your first one starts the streak.</p></div>';
+        h += '<div class="card pad"><p class="muted" style="margin:0">Finished workouts land here. Day 1 is waiting.</p></div>';
       } else {
         h += '<div class="card">';
         store.history.slice().reverse().slice(0,14).forEach(function(x){
@@ -518,7 +631,7 @@
     function libraryHTML(){
       var h = '<div class="toprow"><div><div class="eyebrow">Exercise library</div>'
         + '<h1>Know your moves</h1></div></div>'
-        + '<p class="muted" style="margin:0 2px">Tap any exercise to see the equipment and how to do it, step by step.</p>';
+        + '<p class="muted" style="margin:0 2px">Tap one. Photo plus 3 steps — that is it.</p>';
       LIB_GROUPS.forEach(function(g){
         h += '<h2 class="section-title lib-group">'+g+'</h2><div class="card">';
         Object.keys(EX).forEach(function(id){
@@ -549,6 +662,7 @@
       });
       store.session = { workoutId:id, date:todayKey(), idx:0, sets:sets, nudge:nudge,
         cardio:{machine:w.cardio.machine, minutes:w.cardio.minutes, skipped:false} };
+      markVisited(); /* starting counts — you showed up */
       save(); view="session"; render();
     }
     function sess(){ return store.session; }
@@ -571,17 +685,19 @@
         h += '<div class="card">' + photoHTML(ex,"ex-photo",true) + '<div class="pad">'
           + '<h1>'+esc(ex.name)+'</h1>'
           + '<p class="muted" style="margin:6px 0 0">'+esc(ex.muscle)+'</p>'
-          + '<div class="target-line"><span class="pill">'+item[1]+' sets × '+repLabel+'</span>'
-          + '<span class="pill">'+esc(ex.equip)+'</span></div>';
+          + '<div class="target-line"><span class="pill">'+item[1]+' sets × '+repLabel+'</span></div>';
         var last = lastPerf(exId);
         if(last){
-          h += '<p class="small muted" style="margin:0">Last time: '
-            + last.map(function(x){ return x.w+' lbs × '+x.r; }).join(' · ') + '</p>';
+          var top = last.reduce(function(a,b){
+            return (b.w>a.w || (b.w===a.w && b.r>a.r)) ? b : a;
+          }, last[0]);
+          var topLabel = top.w>0 ? top.w+' lb × '+top.r : top.r+' reps';
+          h += '<p style="margin:0;font-weight:700">Last time '+topLabel+' — '
+            + (s.nudge[exId] ? 'add a little weight today.' : 'beat it by one rep.') + '</p>';
         } else {
-          h += '<p class="small muted" style="margin:0">First time? Start light and learn the move. Form first, weight later.</p>';
+          h += '<p style="margin:0;font-weight:700">First time — start light. Form first.</p>';
         }
-        if(s.nudge[exId]) h += '<div class="nudge">You hit the top of the rep range last time. Add a little weight today.</div>';
-        h += '<button class="btn secondary" style="margin-top:14px" data-action="open-guide" data-id="'+exId+'">How to do it</button>'
+        h += '<button class="btn secondary" style="margin-top:14px" data-action="open-guide" data-id="'+exId+'">Show me how</button>'
           + '</div></div>';
 
         s.sets[exId].forEach(function(set, si){
@@ -593,7 +709,7 @@
             + stepperHTML("Reps","reps",si,set.reps,1)
             + '</div></div>';
         });
-        h += '<p class="muted small" style="margin:16px 2px 0">Tap the circle when a set is done — your rest timer starts on its own. Last set should feel hard, with 1–2 reps left in the tank.</p>';
+        h += '<p class="muted small" style="margin:16px 2px 0">Tap ✓ after each set — rest timer starts itself. Last set should feel hard.</p>';
       } else {
         /* cardio finisher */
         var machine = s.cardio.machine, ex2 = EX[machine];
@@ -607,7 +723,7 @@
             }).join("")
           + '</div>'
           + '<div class="steppers">' + stepperHTML("Minutes","cardio-min",0,s.cardio.minutes,1) + '</div>'
-          + '<button class="btn secondary" style="margin-top:14px" data-action="open-guide" data-id="'+machine+'">How to do it</button>'
+          + '<button class="btn secondary" style="margin-top:14px" data-action="open-guide" data-id="'+machine+'">Show me how</button>'
           + '</div></div>'
           + '<button class="btn ghost" data-action="skip-cardio">Skip cardio today</button>';
       }
@@ -642,19 +758,26 @@
         cardioMinutes: s.cardio.skipped ? 0 : (+s.cardio.minutes||0),
         cardioMachine: s.cardio.skipped ? null : s.cardio.machine, details:details };
       store.history.push(entry);
+      markVisited(entry.date); markVisited(); /* finished = visited, cardio included */
       store.session = null; save();
       finishData = entry; view = "finish"; stopTimer(); render();
     }
     function finishHTML(){
-      var f = finishData, streak = computeStreak();
-      return '<div class="finish-hero"><div class="big-check">'+ICON.check+'</div>'
-        + '<h1>'+esc(f.name)+' done</h1>'
-        + '<p class="muted" style="margin:8px 0 0">That is how it is built — one session at a time.</p></div>'
-        + '<div class="stat-grid">'
+      var f = finishData, info = streakInfo();
+      return '<section class="streak-hero" style="margin-top:10px" aria-label="Your streak">'
+        + '<div class="streak-main"><div class="flame-badge">'+ICON.flame+'</div><div>'
+        + '<h1 class="streak-num">'+info.current+'<span>-day streak</span></h1>'
+        + '<p class="streak-coach">'+(info.current===1
+            ? 'Day 1. Chain started.' : 'You showed up. That is the win.')+'</p>'
+        + '<p class="streak-total">'+info.total+' '+dayWord(info.total)+' visited in total</p>'
+        + '</div></div>'
+        + streakBarHTML(info)
+        + '</section>'
+        + '<h2 style="text-align:center;margin-top:22px">'+esc(f.name)+' done</h2>'
+        + '<div class="stat-grid three">'
         + '<div class="stat"><div class="num">'+f.exercisesDone+'</div><div class="lab">Exercises</div></div>'
-        + '<div class="stat"><div class="num">'+f.setsTotal+'</div><div class="lab">Sets done</div></div>'
-        + '<div class="stat"><div class="num">'+f.cardioMinutes+'</div><div class="lab">Cardio minutes</div></div>'
-        + '<div class="stat"><div class="num">'+streak+'</div><div class="lab">Workout streak</div></div>'
+        + '<div class="stat"><div class="num">'+f.setsTotal+'</div><div class="lab">Sets</div></div>'
+        + '<div class="stat"><div class="num">'+f.cardioMinutes+'</div><div class="lab">Cardio min</div></div>'
         + '</div>'
         + '<button class="btn" data-action="done-home">Done</button>';
     }
@@ -665,12 +788,14 @@
       $("sheet-inner").innerHTML = '<div class="grab"></div>' + photoHTML(ex,"",true)
         + '<div class="pad"><h1>'+esc(ex.name)+'</h1>'
         + '<p class="muted" style="margin:6px 0 0">'+esc(ex.muscle)+'</p>'
-        + '<div class="target-line"><span class="pill">'+esc(ex.equip)+'</span><span class="pill">'+esc(ex.group)+'</span></div>'
-        + '<div class="guide-h">How to do it</div><ol class="steps">'
-        + ex.steps.map(function(s){ return '<li>'+esc(s)+'</li>'; }).join("") + '</ol>'
+        + '<div class="target-line"><span class="pill">'+esc(ex.equip)+'</span></div>'
+        + '<ol class="steps">'
+        + (SHORT[id] || ex.steps.slice(0,3)).map(function(s){ return '<li>'+esc(s)+'</li>'; }).join("") + '</ol>'
+        + '<details class="more-detail"><summary>More detail</summary>'
         + '<div class="guide-h">Form cues</div><ul class="cue-list">'
         + ex.cues.map(function(c){ return '<li>'+esc(c)+'</li>'; }).join("") + '</ul>'
         + '<div class="mistake"><strong>Watch out:</strong> '+esc(ex.mistake)+'</div>'
+        + '</details>'
         + '<button class="btn" style="margin-top:20px" data-action="close-guide">Got it</button>'
         + '</div>';
       $("sheet").classList.add("open"); $("sheet").setAttribute("aria-hidden","false");
@@ -741,6 +866,11 @@
       if(!el) return;
       var a = el.getAttribute("data-action");
       if(a==="tab"){ view = el.getAttribute("data-view"); render(); }
+      else if(a==="mark-visited"){ markVisited(); save(); render(); }
+      else if(a==="undo-visit"){
+        store.visits = store.visits.filter(function(v){ return v!==todayKey(); });
+        save(); render();
+      }
       else if(a==="start"){ startWorkout(el.getAttribute("data-w")); }
       else if(a==="resume"){ view="session"; render(); }
       else if(a==="discard-session"){ store.session=null; save(); render(); }
@@ -748,7 +878,13 @@
       else if(a==="close-guide"){ closeGuide(); }
       else if(a==="quit"){ openConfirm(); }
       else if(a==="confirm-quit"){ closeGuide(); stopTimer(); view="today"; render(); }
-      else if(a==="delete-history"){ store.history.splice(+el.getAttribute("data-i"),1); save(); render(); }
+      else if(a==="delete-history"){
+        var removedEntry = store.history.splice(+el.getAttribute("data-i"),1)[0];
+        if(removedEntry && !store.history.some(function(x){ return x.date===removedEntry.date; })){
+          store.visits = store.visits.filter(function(v){ return v!==removedEntry.date; });
+        }
+        save(); render();
+      }
       else if(a==="done-home"){ view="today"; render(); }
       else if(a==="prev"){ sess().idx = Math.max(0, sess().idx-1); save(); render(); }
       else if(a==="next"){
