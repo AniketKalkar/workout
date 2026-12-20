@@ -259,6 +259,44 @@
       .set-row.just-done .check{animation:pop .4s ease;}
       @keyframes pop{0%{transform:scale(.7);}55%{transform:scale(1.18);}100%{transform:scale(1);}}
 
+      /* ---------- progress ---------- */
+      .hist-main{display:flex; align-items:center; gap:12px; flex:1; min-width:0; text-align:left; padding:0;}
+      .hist-main .grow{flex:1; min-width:0;}
+      .hist-main .chev{color:var(--muted); font-size:22px; font-weight:700;}
+      .stat-grid.progress-stats{grid-template-columns:repeat(3,1fr);}
+      .progress-stats .num{font-size:27px;}
+      .progress-stats .lab{font-size:11px; line-height:1.3;}
+      .heat-head,.heat-grid{display:grid; grid-template-columns:repeat(7,1fr); gap:6px;}
+      .heat-head{margin-bottom:6px;}
+      .heat-head span{text-align:center; font-size:11px; font-weight:800; letter-spacing:.05em;
+        text-transform:uppercase; color:var(--muted);}
+      .heat-cell{aspect-ratio:1; border-radius:11px; background:var(--surface2);
+        border:2px solid transparent; display:flex; align-items:center; justify-content:center;
+        font-size:13px; font-weight:800; color:var(--muted);}
+      .heat-cell.visited{background:var(--lime); color:#12264d;}
+      .heat-cell.today{border-color:var(--accent); color:var(--ink);}
+      .heat-cell.today.visited{color:#12264d;}
+      .heat-cell.future{opacity:.35;}
+      .heat-legend{display:flex; align-items:center; gap:8px; margin-top:12px; font-size:13px; color:var(--muted); font-weight:700;}
+      .heat-legend .swatch{width:16px; height:16px; border-radius:5px; background:var(--lime); flex:none;}
+      .heat-legend .swatch.today{background:var(--surface2); border:2px solid var(--accent); margin-left:8px;}
+      .ex-select{width:100%; min-height:54px; border-radius:14px; border:1.5px solid var(--line);
+        background:var(--surface2); color:var(--ink); font:inherit; font-weight:800; padding:0 14px;}
+      .chart-wrap{margin-top:14px;}
+      .chart-wrap svg{width:100%; height:auto; display:block;}
+      .pr-row{display:flex; flex-wrap:wrap; gap:8px; margin-top:14px;}
+      .mini-row{display:flex; align-items:center; justify-content:space-between; gap:12px; padding:11px 0;}
+      .mini-row + .mini-row{border-top:1px solid var(--line);}
+      .back-btn{display:inline-flex; align-items:center; gap:4px; font-weight:800; font-size:17px;
+        color:var(--accent); padding:8px 4px; min-height:44px; margin-bottom:6px;}
+      .set-chips{display:flex; flex-wrap:wrap; gap:8px; margin-top:10px;}
+      .set-chip{background:var(--chip); color:var(--chip-ink); font-weight:800; font-size:14px;
+        padding:7px 12px; border-radius:999px;}
+      .detail-ex{display:flex; gap:14px; padding:14px 16px; align-items:flex-start;}
+      .detail-ex + .detail-ex{border-top:1px solid var(--line);}
+      .detail-ex .grow{flex:1; min-width:0;}
+      .storage-note{text-align:center; margin:26px 12px 0;}
+
       /* ---------- finish / library ---------- */
       .finish-hero{text-align:center; padding:30px 18px 8px;}
       .big-check{width:88px;height:88px;border-radius:50%;background:var(--good);color:#fff;
@@ -557,6 +595,7 @@
       dumbbell:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6.5 6.5v11M3.5 9v6M17.5 6.5v11M20.5 9v6M6.5 12h11"/></svg>',
       today:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
       library:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19a2 2 0 0 1 2-2h13"/></svg>',
+      chart:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4v16h16"/><path d="M7 15l4-5 3 3 5-7"/></svg>',
       trash:'<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>',
       x:'<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 5l14 14M19 5L5 19"/></svg>'
     };
@@ -572,8 +611,10 @@
     }
 
     /* ================= state ================= */
-    var view = "today"; /* today | library | session | finish */
+    var view = "today"; /* today | library | progress | detail | session | finish */
     var finishData = null;
+    var detailIdx = -1, detailReturn = "progress"; /* which history entry is open, and where Back goes */
+    var progressEx = null; /* exercise picked on the Progress chart */
     /* breather shown after a set is ticked: {exId, setIdx, line, nextSet}
        nextSet is the next undone set index, or -1 when the exercise is done.
        Transient on purpose — it is a pause, not progress. */
@@ -594,7 +635,9 @@
       else if(view==="finish"){ app.className="no-tabs"; app.innerHTML = finishHTML(); chrome.innerHTML = ""; }
       else{
         app.className=""; chrome.innerHTML = tabbarHTML();
-        app.innerHTML = view==="library" ? libraryHTML() : homeHTML();
+        app.innerHTML = view==="library" ? libraryHTML()
+          : view==="progress" ? progressHTML()
+          : view==="detail" ? detailHTML() : homeHTML();
       }
       window.scrollTo(0,y);
     }
@@ -607,6 +650,7 @@
       return '<nav class="tabbar"><div class="tabbar-inner">'
         + '<button class="tab'+(view==="today"?" active":"")+'" data-action="tab" data-view="today">'+ICON.today+'Today</button>'
         + '<button class="tab'+(view==="library"?" active":"")+'" data-action="tab" data-view="library">'+ICON.library+'Library</button>'
+        + '<button class="tab'+((view==="progress"||view==="detail")?" active":"")+'" data-action="tab" data-view="progress">'+ICON.chart+'Progress</button>'
         + '</div></nav>';
     }
 
@@ -704,13 +748,230 @@
         h += '<div class="card">';
         store.history.slice().reverse().slice(0,14).forEach(function(x){
           var realIdx = store.history.indexOf(x);
-          h += '<div class="hist-row"><div class="grow"><h3>'+esc(x.name)+'</h3>'
+          h += '<div class="hist-row"><button class="hist-main" data-action="open-history" data-i="'+realIdx+'" data-from="today">'
+            + '<span class="grow"><h3>'+esc(x.name)+'</h3>'
             + '<span class="muted small">'+fmtDate(x.date)+' · '+x.setsTotal+' sets'
-            + (x.cardioMinutes ? ' · cardio '+x.cardioMinutes+' min' : '')+'</span></div>'
+            + (x.cardioMinutes ? ' · cardio '+x.cardioMinutes+' min' : '')+'</span></span>'
+            + '<span class="chev">›</span></button>'
             + '<button class="icon-btn" data-action="delete-history" data-i="'+realIdx+'" aria-label="Delete this workout">'+ICON.trash+'</button></div>';
         });
         h += '</div>';
       }
+      return h;
+    }
+
+    /* ================= progress ================= */
+    /* Everything here reads the logs already on this device:
+       store.history (finished workouts with per-set weight x reps)
+       and store.visits (days showed up). No account, no cloud. */
+    function bestSet(sets){
+      return sets.reduce(function(a,b){
+        return (b.w>a.w || (b.w===a.w && b.r>a.r)) ? b : a;
+      }, sets[0]);
+    }
+    function setLabel(s){ return s.w>0 ? s.w+' lb × '+s.r : s.r+' reps'; }
+    function loggedExerciseIds(){
+      var lastSeen = {};
+      store.history.forEach(function(h,i){
+        Object.keys(h.details||{}).forEach(function(id){
+          if(h.details[id] && h.details[id].length) lastSeen[id]=i;
+        });
+      });
+      return Object.keys(lastSeen).sort(function(a,b){ return lastSeen[b]-lastSeen[a]; });
+    }
+    function seriesFor(exId){
+      var pts = [];
+      store.history.forEach(function(h){
+        var det = h.details && h.details[exId];
+        if(det && det.length){
+          var b = bestSet(det);
+          pts.push({date:h.date, w:b.w, r:b.r, sets:det.length});
+        }
+      });
+      return pts;
+    }
+    function chartSVG(pts, useWeight){
+      var W=320, H=176, L=38, R=14, T=16, B=30;
+      var vals = pts.map(function(p){ return useWeight ? p.w : p.r; });
+      var min = Math.min.apply(null,vals), max = Math.max.apply(null,vals);
+      if(min===max){ var pad = useWeight ? 5 : 1; min-=pad; max+=pad; }
+      else { var span=max-min; min-=span*.15; max+=span*.15; }
+      function X(i){ return pts.length===1 ? (L+W-R)/2 : L + (W-L-R)*i/(pts.length-1); }
+      function Y(v){ return T + (H-T-B)*(1-(v-min)/(max-min)); }
+      var unit = useWeight ? " lb" : " reps";
+      var s = '<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Best set over time, from '
+        + vals[0]+unit+' to '+vals[vals.length-1]+unit+'">';
+      /* gridlines at max / mid / min of the data */
+      [Math.max.apply(null,vals), Math.min.apply(null,vals)].forEach(function(v){
+        s += '<line x1="'+L+'" x2="'+(W-R)+'" y1="'+Y(v)+'" y2="'+Y(v)
+          + '" stroke="var(--line)" stroke-width="1"/>'
+          + '<text x="'+(L-6)+'" y="'+(Y(v)+4)+'" text-anchor="end" font-size="11" font-weight="700" fill="var(--muted)">'+v+'</text>';
+      });
+      if(pts.length>1){
+        s += '<polyline fill="none" stroke="var(--accent)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" points="'
+          + pts.map(function(p,i){ return X(i).toFixed(1)+','+Y(vals[i]).toFixed(1); }).join(' ') + '"/>';
+      }
+      pts.forEach(function(p,i){
+        var last = i===pts.length-1;
+        s += '<circle cx="'+X(i).toFixed(1)+'" cy="'+Y(vals[i]).toFixed(1)+'" r="'+(last?6:4)
+          + '" fill="'+(last?'var(--accent)':'var(--surface)')+'" stroke="var(--accent)" stroke-width="2.5">'
+          + '<title>'+fmtDate(p.date)+': '+setLabel(p)+'</title></circle>';
+      });
+      s += '<text x="'+L+'" y="'+(H-8)+'" font-size="11" font-weight="700" fill="var(--muted)">'+fmtDate(pts[0].date)+'</text>';
+      if(pts.length>1){
+        s += '<text x="'+(W-R)+'" y="'+(H-8)+'" text-anchor="end" font-size="11" font-weight="700" fill="var(--muted)">'
+          + fmtDate(pts[pts.length-1].date)+'</text>';
+      }
+      return s + '</svg>';
+    }
+    function progressHTML(){
+      var info = streakInfo();
+      var totalSets = 0, totalCardio = 0;
+      store.history.forEach(function(h){
+        totalSets += h.setsTotal||0; totalCardio += h.cardioMinutes||0;
+      });
+      var h = '<div class="toprow"><div><div class="eyebrow">Progress</div>'
+        + '<h1>'+(store.history.length ? 'You are getting stronger' : 'Your progress lives here')+'</h1></div></div>'
+        + '<p class="muted" style="margin:0 2px">Streak, visits, weights going up — all of it, whenever curiosity strikes.</p>';
+
+      /* 1. overview */
+      var stats = [
+        [info.current, info.current===1 ? "Day streak" : "Day streak"],
+        [info.best, "Best streak"],
+        [info.total, "Days visited"],
+        [store.history.length, "Workouts"],
+        [totalSets, "Sets done"],
+        [totalCardio, "Cardio min"]
+      ];
+      h += '<div class="stat-grid progress-stats" style="margin-top:18px">'
+        + stats.map(function(s){
+            return '<div class="stat"><div class="num">'+s[0]+'</div><div class="lab">'+s[1]+'</div></div>';
+          }).join("") + '</div>';
+
+      /* 2. visits calendar — last 8 weeks, chain style */
+      var now = new Date(), idx = mondayIndex(now);
+      var start = new Date(now); start.setDate(now.getDate()-idx-49); /* Monday, 7 weeks back */
+      var visitsInWindow = 0;
+      h += '<h2 class="section-title">Days you showed up</h2><div class="card pad">'
+        + '<div class="heat-head"><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span></div>'
+        + '<div class="heat-grid">';
+      for(var i=0;i<56;i++){
+        var d = new Date(start); d.setDate(start.getDate()+i);
+        var key = dateKey(d), visited = !!info.set[key];
+        if(visited) visitsInWindow++;
+        h += '<div class="heat-cell'+(visited?" visited":"")+(key===todayKey()?" today":"")
+          + (d>now && key!==todayKey() ? " future":"")+'" title="'+fmtDate(key)+(visited?" — visited":"")+'">'
+          + (visited ? "✓" : d.getDate()) + '</div>';
+      }
+      h += '</div><div class="heat-legend"><span class="swatch"></span>Visited'
+        + '<span class="swatch today"></span>Today'
+        + '<span style="margin-left:auto">'+visitsInWindow+' of last '+(49+idx+1)+' days</span></div></div>';
+
+      /* 3. strength per exercise */
+      h += '<h2 class="section-title">Strength going up</h2>';
+      var ids = loggedExerciseIds();
+      if(!ids.length){
+        h += '<div class="card pad"><p style="margin:0;font-weight:700">Nothing logged yet.</p>'
+          + '<p class="muted" style="margin:6px 0 0">Finish a workout and your progress shows up here — every exercise, weight by weight.</p></div>';
+      } else {
+        if(!progressEx || ids.indexOf(progressEx)<0) progressEx = ids[0];
+        var ex = EX[progressEx], pts = seriesFor(progressEx);
+        var useWeight = pts.some(function(p){ return p.w>0; });
+        var first = pts[0], latest = pts[pts.length-1];
+        var pr = pts.reduce(function(a,b){
+          return (b.w>a.w || (b.w===a.w && b.r>a.r)) ? b : a;
+        }, pts[0]);
+        var delta = useWeight ? latest.w-first.w : latest.r-first.r;
+        var unit = useWeight ? " lb" : " reps";
+        var coachLine = pts.length===1
+          ? "One session in the books. The next one starts your line."
+          : delta>0 ? "Up "+delta+unit+" since you started. That is real."
+          : delta===0 ? "Holding steady. One more rep next time moves the line."
+          : "Lighter than your first session — form days count too. The line comes back.";
+        h += '<div class="card pad">'
+          + '<label class="small muted" for="ex-select" style="font-weight:800;display:block;margin-bottom:8px">Pick an exercise</label>'
+          + '<select class="ex-select" id="ex-select" aria-label="Pick an exercise">'
+          + ids.map(function(id){
+              return '<option value="'+id+'"'+(id===progressEx?" selected":"")+'>'+esc(EX[id].name)+'</option>';
+            }).join("")
+          + '</select>'
+          + '<div class="chart-wrap">'+chartSVG(pts, useWeight)+'</div>'
+          + '<p style="margin:6px 0 0;font-weight:700">'+esc(coachLine)+'</p>'
+          + '<div class="pr-row">'
+          + '<span class="pill">First: '+setLabel(first)+' · '+fmtDate(first.date)+'</span>'
+          + '<span class="pill">Latest: '+setLabel(latest)+' · '+fmtDate(latest.date)+'</span>'
+          + '<span class="pill streak">'+ICON.flame+'Best ever: '+setLabel(pr)+'</span>'
+          + '</div>'
+          + '<div style="margin-top:14px">'
+          + pts.slice().reverse().slice(0,5).map(function(p){
+              return '<div class="mini-row"><span class="muted small" style="font-weight:700">'+fmtDate(p.date)+'</span>'
+                + '<span><strong>'+setLabel(p)+'</strong> <span class="muted small">best of '+p.sets+(p.sets===1?" set":" sets")+'</span></span></div>';
+            }).join("")
+          + '</div></div>';
+      }
+
+      /* 4. full history, clickable */
+      h += '<h2 class="section-title">Workout history</h2>';
+      if(!store.history.length){
+        h += '<div class="card pad"><p class="muted" style="margin:0">Finished workouts land here. Tap one to see every set you did.</p></div>';
+      } else {
+        h += '<div class="card">';
+        store.history.slice().reverse().forEach(function(x){
+          var realIdx = store.history.indexOf(x);
+          h += '<div class="hist-row"><button class="hist-main" data-action="open-history" data-i="'+realIdx+'" data-from="progress">'
+            + '<span class="grow"><h3>'+esc(x.name)+'</h3>'
+            + '<span class="muted small">'+fmtDate(x.date)+' · '+(x.exercisesDone||0)+((x.exercisesDone||0)===1?' exercise':' exercises')
+            + ' · '+x.setsTotal+(x.setsTotal===1?' set':' sets')
+            + (x.cardioMinutes ? ' · cardio '+x.cardioMinutes+' min' : '')+'</span></span>'
+            + '<span class="chev">›</span></button></div>';
+        });
+        h += '</div>';
+      }
+      h += '<p class="muted small storage-note">Your logs live on this device, in this browser — no account needed. '
+        + 'Clearing browser data would clear them too.</p>';
+      return h;
+    }
+
+    /* one finished workout, every set */
+    function detailHTML(){
+      var x = store.history[detailIdx];
+      if(!x) return '<button class="back-btn" data-action="back-detail">‹ Back</button>'
+        + '<div class="card pad"><p class="muted" style="margin:0">That workout is gone.</p></div>';
+      var h = '<button class="back-btn" data-action="back-detail">‹ '+(detailReturn==="today"?"Today":"Progress")+'</button>'
+        + '<div class="eyebrow">'+fmtDate(x.date)+'</div>'
+        + '<h1>'+esc(x.name)+'</h1>'
+        + '<div class="stat-grid three">'
+        + '<div class="stat"><div class="num">'+(x.exercisesDone||0)+'</div><div class="lab">Exercises</div></div>'
+        + '<div class="stat"><div class="num">'+x.setsTotal+'</div><div class="lab">Sets</div></div>'
+        + '<div class="stat"><div class="num">'+(x.cardioMinutes||0)+'</div><div class="lab">Cardio min</div></div>'
+        + '</div>';
+      var order = (WORKOUTS[x.workoutId] ? WORKOUTS[x.workoutId].items.map(function(it){ return it[0]; }) : [])
+        .filter(function(id){ return x.details && x.details[id]; });
+      Object.keys(x.details||{}).forEach(function(id){ if(order.indexOf(id)<0) order.push(id); });
+      if(!order.length){
+        h += '<div class="card pad"><p class="muted" style="margin:0">No sets were ticked off in this one — but you showed up, and that counted.</p></div>';
+      } else {
+        h += '<div class="card">';
+        order.forEach(function(id){
+          var ex = EX[id]; if(!ex) return;
+          h += '<div class="detail-ex">'+thumbHTML(ex)
+            + '<div class="grow"><h3>'+esc(ex.name)+'</h3>'
+            + '<span class="muted small">'+esc(ex.muscle)+'</span>'
+            + '<div class="set-chips">'
+            + x.details[id].map(function(s,i){
+                return '<span class="set-chip">Set '+(i+1)+' · '+setLabel(s)+'</span>';
+              }).join("")
+            + '</div></div></div>';
+        });
+        h += '</div>';
+      }
+      if(x.cardioMinutes){
+        var machine = x.cardioMachine && EX[x.cardioMachine];
+        h += '<h2 class="section-title">Cardio finisher</h2><div class="card pad">'
+          + '<h3>'+(machine ? esc(machine.name) : "Cardio")+'</h3>'
+          + '<p class="muted" style="margin:4px 0 0">'+x.cardioMinutes+' minutes. Steady work.</p></div>';
+      }
+      h += '<button class="btn ghost" style="margin-top:18px" data-action="delete-history" data-i="'+detailIdx+'">Delete this workout</button>';
       return h;
     }
 
@@ -881,7 +1142,8 @@
         + '<div class="stat"><div class="num">'+f.setsTotal+'</div><div class="lab">Sets</div></div>'
         + '<div class="stat"><div class="num">'+f.cardioMinutes+'</div><div class="lab">Cardio min</div></div>'
         + '</div>'
-        + '<button class="btn" data-action="done-home">Done</button>';
+        + '<button class="btn" data-action="done-home">Done</button>'
+        + '<button class="btn ghost" data-action="view-progress">See your progress</button>';
     }
 
     /* ================= guide sheet ================= */
@@ -924,6 +1186,13 @@
       if(!el) return;
       var a = el.getAttribute("data-action");
       if(a==="tab"){ view = el.getAttribute("data-view"); render(); }
+      else if(a==="open-history"){
+        detailIdx = +el.getAttribute("data-i");
+        detailReturn = el.getAttribute("data-from") || "progress";
+        view = "detail"; render();
+      }
+      else if(a==="back-detail"){ view = detailReturn; render(); }
+      else if(a==="view-progress"){ view = "progress"; render(); }
       else if(a==="mark-visited"){ markVisited(); save(); render(); }
       else if(a==="undo-visit"){
         store.visits = store.visits.filter(function(v){ return v!==todayKey(); });
@@ -941,6 +1210,7 @@
         if(removedEntry && !store.history.some(function(x){ return x.date===removedEntry.date; })){
           store.visits = store.visits.filter(function(v){ return v!==removedEntry.date; });
         }
+        if(view==="detail"){ view = detailReturn; detailIdx = -1; }
         save(); render();
       }
       else if(a==="done-home"){ view="today"; render(); }
@@ -1000,6 +1270,7 @@
     }
     document.addEventListener("change", function(e){
       var el = e.target;
+      if(el.id==="ex-select"){ progressEx = el.value; render(true); return; }
       if(el.tagName==="INPUT" && el.getAttribute("data-field")){
         applyField(el.getAttribute("data-field"), +el.getAttribute("data-set"), +el.value||0, false);
       }
