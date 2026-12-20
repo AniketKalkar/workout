@@ -160,6 +160,41 @@
       .install-hint .dismiss{flex:none; width:40px; height:40px; border-radius:12px;
         display:flex; align-items:center; justify-content:center; color:var(--muted);}
       .section-title{margin:26px 2px 12px; font-size:20px;}
+      /* daily steps — every day, workout or rest */
+      .steps-card{margin-bottom:16px;}
+      .steps-head{display:flex; align-items:flex-start; justify-content:space-between; gap:12px;}
+      .steps-head h2{font-size:20px;}
+      .steps-sub{margin:3px 0 0; color:var(--muted); font-size:15px;}
+      .steps-badge{flex:none; width:46px; height:46px; border-radius:14px; background:var(--chip);
+        color:var(--chip-ink); display:flex; align-items:center; justify-content:center;}
+      .steps-badge svg{width:26px; height:26px;}
+      .steps-form{display:flex; gap:10px; margin-top:16px;}
+      .steps-input{flex:1; min-width:0; min-height:58px; border-radius:16px;
+        border:1.5px solid var(--line); background:var(--surface2); color:var(--ink);
+        font-size:22px; font-weight:800; padding:0 16px;}
+      .steps-input:focus{outline:2px solid var(--accent); outline-offset:-2px;}
+      .steps-input::placeholder{color:var(--muted); font-weight:600; font-size:17px;}
+      .steps-save{flex:0 0 104px; width:auto; min-height:58px; font-size:18px; padding:14px 10px;}
+      .steps-logged{display:flex; align-items:center; gap:14px; margin-top:14px; flex-wrap:wrap;}
+      .steps-num{font-size:42px; line-height:1; font-weight:800; letter-spacing:-.02em;}
+      .steps-num span{font-size:17px; font-weight:700; color:var(--muted); letter-spacing:0;}
+      .steps-edit{margin-left:auto; background:var(--surface2); color:var(--ink);
+        border:1.5px solid var(--line); font-weight:800; font-size:16px;
+        padding:12px 20px; border-radius:999px; min-height:48px;}
+      .steps-note{margin:12px 0 0; font-weight:700;}
+      .steps-note.good{color:var(--good);}
+      .steps-note.bad{color:var(--accent);}
+      .steps-cancel{background:none; color:var(--muted); font-weight:700; font-size:15px;
+        padding:10px 4px; min-height:44px; text-decoration:underline;}
+      /* progress steps chart */
+      .steps-chart{display:flex; align-items:flex-end; gap:5px; height:132px; margin-top:18px;}
+      .steps-bar-col{flex:1; min-width:0; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; height:100%; gap:6px;}
+      .steps-bar-val{font-size:10px; font-weight:800; color:var(--muted); line-height:1; white-space:nowrap;}
+      .steps-bar{width:100%; max-width:30px; border-radius:7px 7px 3px 3px; background:var(--lime); min-height:3px;}
+      .steps-bar.empty{background:var(--surface2); border:1.5px dashed var(--line);}
+      .steps-bar.today{background:var(--accent);}
+      .steps-bar-day{font-size:10px; font-weight:800; color:var(--muted); text-transform:uppercase; line-height:1;}
+      .steps-bar-col.is-today .steps-bar-day{color:var(--accent);}
       .wrow{display:flex; align-items:center; gap:14px; width:100%; text-align:left; padding:12px; }
       .wrow + .wrow{border-top:1px solid var(--line);}
       .thumb{width:92px; flex:none; border-radius:14px;}
@@ -662,7 +697,7 @@
 
     /* ================= storage ================= */
     var KEY = "workoutApp.v1";
-    var store = {history:[], session:null, visits:[]};
+    var store = {history:[], session:null, visits:[], steps:{}};
     function save(){ try{ localStorage.setItem(KEY, JSON.stringify(store)); }catch(e){} }
     /* One safe path for saved data and imported backups alike: check the
        shape, fill anything missing, migrate older data (no visits list —
@@ -671,8 +706,14 @@
        resuming never breaks). Returns null if it is not workout data. */
     function normalizeStore(p){
       if(!p || !Array.isArray(p.history)) return null;
-      var s = { history:[], session:null,
+      var s = { history:[], session:null, steps:{},
                 visits:Array.isArray(p.visits) ? p.visits.slice() : [] };
+      if(p.steps && typeof p.steps==="object"){
+        Object.keys(p.steps).forEach(function(k){
+          var n = Math.round(+p.steps[k]);
+          if(/^\d{4}-\d{2}-\d{2}$/.test(k) && n>0 && n<1000000) s.steps[k]=n;
+        });
+      }
       p.history.forEach(function(h){
         if(!h || typeof h.date!=="string") return;
         if(!h.details || typeof h.details!=="object") h.details = {};
@@ -688,6 +729,11 @@
       s.visits = s.visits.filter(function(v,i,a){
         return typeof v==="string" && /^\d{4}-\d{2}-\d{2}$/.test(v) && a.indexOf(v)===i;
       }).sort();
+      /* a day with steps logged is a day you showed up */
+      Object.keys(s.steps).forEach(function(k){
+        if(s.visits.indexOf(k)<0) s.visits.push(k);
+      });
+      s.visits.sort();
       if(p.session && WORKOUTS[p.session.workoutId]){
         var sessW = WORKOUTS[p.session.workoutId], sess = p.session;
         sess.sets = sess.sets || {};
@@ -753,6 +799,13 @@
       key = key || todayKey();
       if(store.visits.indexOf(key)<0){ store.visits.push(key); store.visits.sort(); }
     }
+    function fmtSteps(n){ return (+n).toLocaleString(); }
+    function stepsOn(key){ return (store.steps && store.steps[key]) || 0; }
+    function parseSteps(text){
+      var digits = String(text||"").replace(/[^0-9]/g,"");
+      if(!digits) return 0;
+      return Math.min(999999, parseInt(digits,10));
+    }
     function streakInfo(){
       var set = {};
       store.visits.forEach(function(v){ set[v]=true; });
@@ -791,6 +844,7 @@
       chart:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4v16h16"/><path d="M7 15l4-5 3 3 5-7"/></svg>',
       trash:'<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>',
       x:'<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 5l14 14M19 5L5 19"/></svg>',
+      steps:'<svg viewBox="0 0 24 24" fill="currentColor"><ellipse cx="8" cy="6" rx="2.6" ry="3.6" transform="rotate(-12 8 6)"/><ellipse cx="16" cy="15" rx="2.6" ry="3.6" transform="rotate(-12 16 15)"/><circle cx="5.2" cy="11.2" r="1.1"/><circle cx="13.2" cy="20.2" r="1.1"/></svg>',
       share:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3M8 6l4-4 4 4"/><path d="M5 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6a2 2 0 0 0-2-2h-1"/></svg>'
     };
     function photoHTML(ex, extraClass, eager){
@@ -817,6 +871,8 @@
     var skipNote = null;
     /* backup feedback + a parsed backup waiting for the replace tap */
     var backupNote = null, pendingImport = null;
+    /* daily steps card: editing today, plus a plain note after saving */
+    var stepsEditing = false, stepsNote = null;
     var BREATHER_LINES = [
       "Breathe. Shake it out.",
       "Nice set. Catch your breath.",
@@ -880,6 +936,58 @@
         + ICON.x+'</button></section>';
     }
 
+    /* ================= daily steps =================
+       Every day counts, workout or rest. Type the number from your
+       phone (Health app, watch, whatever) — no target, no pressure.
+       Logging steps marks the day visited: showing up counts. */
+    function stepsCardHTML(){
+      var today = todayKey(), logged = stepsOn(today);
+      var h = '<section class="card pad steps-card" aria-label="Today\'s steps">'
+        + '<div class="steps-head"><div><h2>Today\'s steps</h2>'
+        + '<p class="steps-sub">'
+        + (logged && !stepsEditing
+            ? 'Logged for today. Nice moving.'
+            : 'Type the number from your Health app. Rest days count too.')
+        + '</p></div><div class="steps-badge" aria-hidden="true">'+ICON.steps+'</div></div>';
+      if(logged && !stepsEditing){
+        h += '<div class="steps-logged"><div class="steps-num">'+fmtSteps(logged)
+          + '<span> steps</span></div>'
+          + '<button class="steps-edit" data-action="edit-steps">Edit</button></div>';
+      } else {
+        h += '<div class="steps-form">'
+          + '<label class="visually-hidden" for="steps-input">Today\'s steps</label>'
+          + '<input class="steps-input" id="steps-input" type="text" inputmode="numeric" '
+          + 'pattern="[0-9,]*" autocomplete="off" placeholder="e.g. 8,432" '
+          + 'value="'+(logged ? fmtSteps(logged) : '')+'">'
+          + '<button class="btn steps-save" data-action="save-steps">Save</button></div>'
+          + (logged ? '<button class="steps-cancel" data-action="cancel-steps">Keep '+fmtSteps(logged)+'</button>' : '');
+      }
+      if(stepsNote){
+        h += '<p class="steps-note '+stepsNote.kind+'" role="status">'+esc(stepsNote.text)+'</p>';
+      }
+      h += '<p class="muted small" style="margin:12px 0 0">Any number counts. '
+        + 'Many people aim around 8,000–10,000 — just for reference, never a pass or fail.</p>'
+        + '</section>';
+      return h;
+    }
+    function saveStepsFromInput(){
+      var input = $("steps-input");
+      if(!input) return;
+      var n = parseSteps(input.value);
+      if(!n){
+        stepsNote = {kind:"bad", text:"Type your steps first — any number above zero."};
+        render(true);
+        var again = $("steps-input"); if(again) again.focus();
+        return;
+      }
+      if(!store.steps) store.steps = {};
+      store.steps[todayKey()] = n;
+      markVisited(); /* steps logged = showed up today */
+      stepsEditing = false;
+      stepsNote = {kind:"good", text:"Saved — "+fmtSteps(n)+" steps today. Streak day banked."};
+      save(); render(true);
+    }
+
     /* ================= home ================= */
     function homeHTML(){
       var now = new Date(), idx = mondayIndex(now), todayId = WEEK[idx];
@@ -906,7 +1014,7 @@
         : info.current>0 ? "Show up today to keep it going."
         : info.total>0 ? "Fresh chain today. One visit starts it."
         : "Show up today. Day 1 starts the chain.";
-      var undoable = info.visitedToday && !store.session
+      var undoable = info.visitedToday && !store.session && !stepsOn(todayKey())
         && !store.history.some(function(x){ return x.date===todayKey(); });
       var streakAction = !info.visitedToday
         ? '<button class="mark-btn" data-action="mark-visited">✓ I showed up</button>'
@@ -925,7 +1033,8 @@
         + streakBarHTML(info, streakAction)
         + weekHTML
         + '</section>'
-        + installHintHTML();
+        + installHintHTML()
+        + stepsCardHTML();
 
       if(store.session){
         var sw = WORKOUTS[store.session.workoutId];
@@ -1103,7 +1212,54 @@
         + '<span class="swatch today"></span>Today'
         + '<span style="margin-left:auto">'+visitsInWindow+' of last '+(49+idx+1)+' days</span></div></div>';
 
-      /* 3. strength per exercise */
+      /* 3. daily steps — last 14 days */
+      h += '<h2 class="section-title">Daily steps</h2>';
+      var stepKeys = Object.keys(store.steps||{}).sort();
+      if(!stepKeys.length){
+        h += '<div class="card pad"><p style="margin:0;font-weight:700">No steps logged yet.</p>'
+          + '<p class="muted" style="margin:6px 0 0">Add today\'s number on the Today tab — workout day or rest day, it all counts.</p></div>';
+      } else {
+        var days14 = [], logged14 = [], bestKey = stepKeys[0];
+        stepKeys.forEach(function(k){ if(store.steps[k] > store.steps[bestKey]) bestKey = k; });
+        for(var di=13; di>=0; di--){
+          var dd = new Date(now); dd.setDate(now.getDate()-di);
+          var dk = dateKey(dd), dv = stepsOn(dk);
+          days14.push({key:dk, date:dd, value:dv});
+          if(dv) logged14.push(dv);
+        }
+        var max14 = Math.max.apply(null, days14.map(function(x){ return x.value; }).concat([1]));
+        var avg14 = logged14.length
+          ? Math.round(logged14.reduce(function(a,b){ return a+b; },0)/logged14.length) : 0;
+        var dowShort = ["Su","Mo","Tu","We","Th","Fr","Sa"];
+        h += '<div class="card pad">'
+          + '<p style="margin:0;font-weight:700">Last 14 days</p>'
+          + '<p class="muted small" style="margin:4px 0 0">'
+          + (avg14 ? 'Average on days you logged: <strong>'+fmtSteps(avg14)+'</strong> · ' : '')
+          + 'Best day: <strong>'+fmtSteps(store.steps[bestKey])+'</strong> ('+fmtDate(bestKey)+')</p>'
+          + '<div class="steps-chart" role="img" aria-label="Steps for the last 14 days. '
+          + (avg14 ? 'Average '+fmtSteps(avg14)+' on logged days. ' : '')
+          + 'Best day '+fmtSteps(store.steps[bestKey])+' on '+fmtDate(bestKey)+'.">'
+          + days14.map(function(x){
+              var isToday = x.key===todayKey();
+              var height = x.value ? Math.max(6, Math.round(x.value/max14*86)) : 3;
+              return '<div class="steps-bar-col'+(isToday?" is-today":"")+'" title="'
+                + fmtDate(x.key)+(x.value ? ": "+fmtSteps(x.value)+" steps" : ": not logged")+'">'
+                + '<span class="steps-bar-val">'+(x.value ? Math.round(x.value/100)/10+"k" : "")+'</span>'
+                + '<div class="steps-bar'+(x.value ? (isToday?" today":"") : " empty")
+                + '" style="height:'+height+'px"></div>'
+                + '<span class="steps-bar-day">'+dowShort[x.date.getDay()]+'</span></div>';
+            }).join("")
+          + '</div>'
+          + '<div style="margin-top:14px">'
+          + days14.slice().reverse().filter(function(x){ return x.value; }).slice(0,7).map(function(x){
+              return '<div class="mini-row"><span class="muted small" style="font-weight:700">'
+                + fmtDate(x.key)+(x.key===todayKey()?" · today":"")+'</span>'
+                + '<span><strong>'+fmtSteps(x.value)+'</strong> <span class="muted small">steps</span></span></div>';
+            }).join("")
+          + '</div></div>';
+      }
+
+      /* 4. strength per exercise */
       h += '<h2 class="section-title">Strength going up</h2>';
       var ids = loggedExerciseIds();
       if(!ids.length){
@@ -1146,7 +1302,7 @@
           + '</div></div>';
       }
 
-      /* 4. full history, clickable */
+      /* 5. full history, clickable */
       h += '<h2 class="section-title">Workout history</h2>';
       if(!store.history.length){
         h += '<div class="card pad"><p class="muted" style="margin:0">Finished workouts land here. Tap one to see every set you did.</p></div>';
@@ -1163,9 +1319,9 @@
         });
         h += '</div>';
       }
-      /* 5. backup — the data lives on this phone, so keep a copy */
+      /* 6. backup — the data lives on this phone, so keep a copy */
       h += '<h2 class="section-title">Keep your data safe</h2><div class="card pad">'
-        + '<p style="margin:0;font-weight:700">Your workouts and streak live on this phone, in this browser.</p>'
+        + '<p style="margin:0;font-weight:700">Your workouts, streak and steps live on this phone, in this browser.</p>'
         + '<p class="muted" style="margin:8px 0 0">No account, nothing in the cloud — which also means clearing '
         + 'browser data or losing the phone would clear them. Export keeps a copy as a file. '
         + 'Import that file on a new phone or browser and everything comes back.</p>'
@@ -1550,7 +1706,11 @@
         + '<h2>Restore this backup?</h2>'
         + '<p class="muted">It has <strong>'+incoming.history.length
         + (incoming.history.length===1?' workout':' workouts')+'</strong> and <strong>'
-        + incoming.visits.length+(incoming.visits.length===1?' day':' days')+' visited</strong>. '
+        + incoming.visits.length+(incoming.visits.length===1?' day':' days')+' visited</strong>'
+        + (Object.keys(incoming.steps||{}).length
+            ? ' and <strong>'+Object.keys(incoming.steps).length
+              +(Object.keys(incoming.steps).length===1?' day':' days')+' of steps</strong>' : '')
+        + '. '
         + 'Restoring replaces what is on this phone now ('+store.history.length
         + (store.history.length===1?' workout':' workouts')+', '+store.visits.length
         + (store.visits.length===1?' day':' days')+' visited).</p>'
@@ -1598,7 +1758,7 @@
       var el = e.target.closest("[data-action]");
       if(!el) return;
       var a = el.getAttribute("data-action");
-      if(a==="tab"){ view = el.getAttribute("data-view"); render(); }
+      if(a==="tab"){ view = el.getAttribute("data-view"); stepsEditing=false; stepsNote=null; render(); }
       else if(a==="open-history"){
         detailIdx = +el.getAttribute("data-i");
         detailReturn = el.getAttribute("data-from") || "progress";
@@ -1610,6 +1770,12 @@
         try{ localStorage.setItem(INSTALL_HINT_KEY, "1"); }catch(e){}
         render(true);
       }
+      else if(a==="save-steps"){ saveStepsFromInput(); }
+      else if(a==="edit-steps"){
+        stepsEditing = true; stepsNote = null; render(true);
+        var si2 = $("steps-input"); if(si2){ si2.focus(); si2.select(); }
+      }
+      else if(a==="cancel-steps"){ stepsEditing = false; stepsNote = null; render(true); }
       else if(a==="mark-visited"){ markVisited(); save(); render(); }
       else if(a==="undo-visit"){
         store.visits = store.visits.filter(function(v){ return v!==todayKey(); });
@@ -1624,7 +1790,8 @@
       else if(a==="confirm-quit"){ closeGuide(); breather=null; highlightSet=-1; skipNote=null; view="today"; render(); }
       else if(a==="delete-history"){
         var removedEntry = store.history.splice(+el.getAttribute("data-i"),1)[0];
-        if(removedEntry && !store.history.some(function(x){ return x.date===removedEntry.date; })){
+        if(removedEntry && !stepsOn(removedEntry.date)
+            && !store.history.some(function(x){ return x.date===removedEntry.date; })){
           store.visits = store.visits.filter(function(v){ return v!==removedEntry.date; });
         }
         if(view==="detail"){ view = detailReturn; detailIdx = -1; }
@@ -1708,6 +1875,11 @@
       }
       save(); render(true);
     }
+    document.addEventListener("keydown", function(e){
+      if(e.target && e.target.id==="steps-input" && e.key==="Enter"){
+        e.preventDefault(); saveStepsFromInput();
+      }
+    });
     document.addEventListener("change", function(e){
       var el = e.target;
       if(el.id==="import-file"){
