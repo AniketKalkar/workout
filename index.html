@@ -2,7 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
     <meta name="color-scheme" content="light dark" />
     <link rel="icon" href="data:," />
     <title>Workout</title>
@@ -27,6 +27,18 @@
       }
       *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
       html,body{margin:0;padding:0;}
+      /* No double-tap zoom: rapid taps on steppers / set circles / tabs
+         must register as taps, never as a zoom gesture (iOS Safari).
+         manipulation keeps scrolling and pinch available to the browser
+         UI but drops the double-tap-to-zoom delay/gesture. */
+      html,body{touch-action:manipulation; -webkit-text-size-adjust:100%; text-size-adjust:100%;}
+      button,a,input,select,textarea,summary,label,[role="button"],[data-action],
+      .btn,.tab,.tabbar,.sess-nav,.card,.wrow,.set-row,.stepper,.stepper .ctl,
+      .check,.machine,.mark-btn,.watch-btn,.sheet,.scrim{
+        touch-action:manipulation; -webkit-tap-highlight-color:transparent;}
+      /* >=16px so iOS never auto-zooms when a field takes focus
+         (stepper fields are 22px and override this). */
+      input,select,textarea{font-size:16px;}
       body{
         font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
         background:var(--bg); color:var(--ink); font-size:17px; line-height:1.45;
@@ -992,6 +1004,48 @@
         applyField(el.getAttribute("data-field"), +el.getAttribute("data-set"), +el.value||0, false);
       }
     });
+
+    /* iOS Safari double-tap zoom guard. viewport + touch-action handle
+       most browsers, but Safari can still zoom on rapid taps (steppers,
+       set circles). On a second tap within 350ms we stop the zoom and
+       re-fire the tap ourselves, so every rapid tap still counts —
+       e.g. tapping + three times fast adds three. Scrolls, long
+       presses, multi-touch and form fields are left alone. */
+    (function(){
+      var isIOS = /iP(hone|ad|od)/.test(navigator.userAgent)
+        || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+      if(!isIOS) return;
+      var lastTapEnd = 0, startX = 0, startY = 0, startT = 0, moved = false;
+      document.addEventListener("touchstart", function(e){
+        if(e.touches.length !== 1){ moved = true; return; }
+        var t = e.touches[0];
+        startX = t.clientX; startY = t.clientY; startT = Date.now(); moved = false;
+      }, {passive:true});
+      document.addEventListener("touchmove", function(e){
+        if(e.touches.length !== 1){ moved = true; return; }
+        var t = e.touches[0];
+        if(Math.abs(t.clientX - startX) > 12 || Math.abs(t.clientY - startY) > 12) moved = true;
+      }, {passive:true});
+      document.addEventListener("touchend", function(e){
+        var now = Date.now();
+        var isTap = !moved && now - startT < 600 && e.changedTouches.length === 1;
+        if(!isTap){ lastTapEnd = 0; return; }
+        if(now - lastTapEnd <= 350){
+          var target = e.target;
+          var inField = target && target.closest
+            && target.closest("input,select,textarea");
+          if(!inField){
+            e.preventDefault(); /* stops the zoom (and the native click) */
+            var el = target && target.closest
+              ? target.closest("button,a,summary,[data-action]") : null;
+            if(el) el.click(); /* the tap still counts */
+          }
+        }
+        lastTapEnd = now;
+      }, {passive:false});
+      document.addEventListener("dblclick", function(e){ e.preventDefault(); }, {passive:false});
+      document.addEventListener("gesturestart", function(e){ e.preventDefault(); }, {passive:false});
+    })();
 
     render();
     </script>
