@@ -186,7 +186,7 @@
         background:var(--surface); font-weight:800; font-size:15px; text-align:center; min-height:56px;}
       .machine.sel{border-color:var(--accent); background:rgba(255,90,31,.1);}
 
-      /* ---------- sheets & timer ---------- */
+      /* ---------- sheets & breather ---------- */
       .scrim{position:fixed; inset:0; background:rgba(6,12,28,.55); z-index:60; opacity:0; pointer-events:none; transition:opacity .22s;}
       .scrim.open{opacity:1; pointer-events:auto;}
       .sheet{position:fixed; left:0; right:0; bottom:0; z-index:61; background:var(--surface);
@@ -215,21 +215,27 @@
       .more-detail[open] summary::after{content:"−";}
       .guide-h{font-size:14px; font-weight:800; letter-spacing:.07em; text-transform:uppercase;
         color:var(--muted); margin:20px 0 8px;}
-      .timer{position:fixed; left:12px; right:12px; z-index:55;
-        bottom:calc(96px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
-        max-width:536px; margin:0 auto; background:var(--navy); color:#fff; border-radius:22px;
-        box-shadow:0 18px 44px rgba(6,12,28,.45); padding:16px 18px;
-        transform:translateY(24px); opacity:0; pointer-events:none; transition:all .25s;}
-      .timer.open{transform:translateY(0); opacity:1; pointer-events:auto;}
-      .timer .t-row{display:flex; align-items:center; gap:14px;}
-      .timer .t-time{font-size:44px; font-weight:800; font-variant-numeric:tabular-nums; line-height:1;}
-      .timer .t-label{font-size:13px; font-weight:800; letter-spacing:.08em; text-transform:uppercase; color:#9fc0ff;}
-      .timer .t-bar{height:6px; background:rgba(255,255,255,.22); border-radius:99px; margin:12px 0; overflow:hidden;}
-      .timer .t-fill{height:100%; background:var(--lime); border-radius:99px; transition:width .25s linear;}
-      .timer .t-btns{display:flex; gap:10px;}
-      .timer .t-btns button{flex:1; background:rgba(255,255,255,.14); color:#fff; font-weight:800;
-        border-radius:12px; padding:12px 6px; min-height:48px; font-size:15px;}
-      .timer .t-btns button.skip{background:var(--accent);}
+      /* calm breather between sets — no clock, just a friendly pause */
+      .breather{margin-top:12px; background:linear-gradient(135deg,var(--navy2),var(--navy));
+        color:#fff; border-radius:22px; box-shadow:var(--shadow); padding:20px 18px 18px; text-align:center;
+        scroll-margin-top:16px; scroll-margin-bottom:120px;}
+      .set-row{scroll-margin-top:16px; scroll-margin-bottom:120px;}
+      .breather.last{margin-bottom:120px;}
+      .breather .orb{width:64px;height:64px;margin:2px auto 12px;border-radius:50%;
+        background:radial-gradient(circle at 35% 32%, #c9ec9b, var(--lime) 62%, #6fae35);
+        display:flex;align-items:center;justify-content:center;color:#12264d;
+        animation:breathe 4.5s ease-in-out infinite;}
+      .breather .orb svg{width:30px;height:30px;}
+      @keyframes breathe{0%,100%{transform:scale(1);}50%{transform:scale(1.14);}}
+      .breather .b-line{font-size:23px;font-weight:800;line-height:1.25;margin:0;}
+      .breather .b-sub{color:#cfe0ff;margin:6px 0 16px;font-size:15px;}
+      .breather .b-btn{display:flex;align-items:center;justify-content:center;width:100%;
+        background:var(--lime);color:#12264d;font-weight:800;font-size:19px;
+        padding:16px 20px;border-radius:16px;min-height:58px;}
+      .breather .b-btn:active{transform:scale(.985);}
+      .set-row.next-up{border-color:var(--accent); box-shadow:0 0 0 3px rgba(255,90,31,.25), var(--shadow);}
+      .set-row.just-done .check{animation:pop .4s ease;}
+      @keyframes pop{0%{transform:scale(.7);}55%{transform:scale(1.18);}100%{transform:scale(1);}}
 
       /* ---------- finish / library ---------- */
       .finish-hero{text-align:center; padding:30px 18px 8px;}
@@ -243,7 +249,8 @@
       .stat .lab{font-size:13px; font-weight:700; color:var(--muted); text-transform:uppercase; letter-spacing:.06em;}
       .lib-group{margin-top:24px;}
       @media (prefers-reduced-motion: reduce){
-        .sheet,.scrim,.timer,.streak-fill{transition:none;}
+        .sheet,.scrim,.streak-fill{transition:none;}
+        .breather .orb,.set-row.just-done .check{animation:none;}
       }
     </style>
   </head>
@@ -252,7 +259,6 @@
     <div id="chrome"></div>
     <div class="scrim" id="scrim" data-action="close-guide"></div>
     <section class="sheet" id="sheet" aria-hidden="true"><div class="sheet-inner" id="sheet-inner"></div></section>
-    <div class="timer" id="timer" role="timer" aria-live="off"></div>
 
     <script>
     /* ================= data ================= */
@@ -505,8 +511,21 @@
     /* ================= state ================= */
     var view = "today"; /* today | library | session | finish */
     var finishData = null;
+    /* breather shown after a set is ticked: {exId, setIdx, line, nextSet}
+       nextSet is the next undone set index, or -1 when the exercise is done.
+       Transient on purpose — it is a pause, not progress. */
+    var breather = null, breatherCount = 0, highlightSet = -1;
+    var BREATHER_LINES = [
+      "Breathe. Shake it out.",
+      "Nice set. Catch your breath.",
+      "Strong work. Loosen those shoulders.",
+      "That counts. Sip some water.",
+      "Good stuff. Roll your neck a little.",
+      "Set banked. Wiggle it out."
+    ];
 
-    function render(){
+    function render(keepScroll){
+      var y = keepScroll ? window.scrollY : 0;
       var app = $("app"), chrome = $("chrome");
       if(view==="session"){ app.className="no-tabs"; app.innerHTML = sessionHTML(); chrome.innerHTML = sessNavHTML(); }
       else if(view==="finish"){ app.className="no-tabs"; app.innerHTML = finishHTML(); chrome.innerHTML = ""; }
@@ -514,7 +533,12 @@
         app.className=""; chrome.innerHTML = tabbarHTML();
         app.innerHTML = view==="library" ? libraryHTML() : homeHTML();
       }
-      window.scrollTo(0,0);
+      window.scrollTo(0,y);
+    }
+    function scrollToEl(el){
+      if(!el) return;
+      var calm = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      el.scrollIntoView({behavior: calm ? "auto" : "smooth", block:"center"});
     }
     function tabbarHTML(){
       return '<nav class="tabbar"><div class="tabbar-inner">'
@@ -663,6 +687,7 @@
       store.session = { workoutId:id, date:todayKey(), idx:0, sets:sets, nudge:nudge,
         cardio:{machine:w.cardio.machine, minutes:w.cardio.minutes, skipped:false} };
       markVisited(); /* starting counts — you showed up */
+      breather=null; highlightSet=-1;
       save(); view="session"; render();
     }
     function sess(){ return store.session; }
@@ -701,15 +726,18 @@
           + '</div></div>';
 
         s.sets[exId].forEach(function(set, si){
-          h += '<div class="set-row'+(set.done?" done":"")+'">'
+          var justDone = breather && breather.exId===exId && breather.setIdx===si;
+          h += '<div class="set-row'+(set.done?" done":"")+(justDone?" just-done":"")
+            + (si===highlightSet?" next-up":"")+'" id="set-row-'+si+'">'
             + '<div class="set-head"><span class="set-name">Set '+(si+1)+'</span>'
             + '<button class="check" data-action="set-toggle" data-set="'+si+'" aria-label="Mark set '+(si+1)+' done">'+ICON.check+'</button></div>'
             + '<div class="steppers">'
             + stepperHTML("Weight (lbs)","weight",si,set.weight,5)
             + stepperHTML("Reps","reps",si,set.reps,1)
             + '</div></div>';
+          if(justDone) h += breatherHTML(w);
         });
-        h += '<p class="muted small" style="margin:16px 2px 0">Tap ✓ after each set — rest timer starts itself. Last set should feel hard.</p>';
+        h += '<p class="muted small" style="margin:16px 2px 0">Tap ✓ after each set, then rest as long as you like — no clock here. Last set should feel hard.</p>';
       } else {
         /* cardio finisher */
         var machine = s.cardio.machine, ex2 = EX[machine];
@@ -736,6 +764,17 @@
         + '<button data-action="step" data-field="'+field+'" data-set="'+setIdx+'" data-delta="'+step+'" aria-label="Increase '+label+'">+</button>'
         + '</div></div>';
     }
+    function breatherHTML(w){
+      var s = sess();
+      var label = breather.nextSet >= 0 ? "Ready for next set"
+        : (s.idx >= w.items.length-1 ? "Ready for cardio" : "Ready for next exercise");
+      return '<div class="breather'+(breather.nextSet<0?" last":"")+'" id="breather" role="status">'
+        + '<div class="orb" aria-hidden="true">'+ICON.flame+'</div>'
+        + '<p class="b-line">'+esc(breather.line)+'</p>'
+        + '<p class="b-sub">No clock here — go when you feel ready.</p>'
+        + '<button class="b-btn" data-action="breather-ready">'+label+'</button>'
+        + '</div>';
+    }
     function sessNavHTML(){
       var s = sess(), w = WORKOUTS[s.workoutId], last = s.idx >= w.items.length;
       var nextLabel = last ? "Finish workout" : (s.idx === w.items.length-1 ? "Cardio finisher" : "Next exercise");
@@ -760,7 +799,7 @@
       store.history.push(entry);
       markVisited(entry.date); markVisited(); /* finished = visited, cardio included */
       store.session = null; save();
-      finishData = entry; view = "finish"; stopTimer(); render();
+      finishData = entry; view = "finish"; breather=null; highlightSet=-1; render();
     }
     function finishHTML(){
       var f = finishData, info = streakInfo();
@@ -815,51 +854,6 @@
       $("sheet").classList.add("open"); $("scrim").classList.add("open");
     }
 
-    /* ================= rest timer ================= */
-    var timerEnd = 0, timerTotal = 90, timerInt = null, audioCtx = null;
-    function startTimer(seconds){
-      timerTotal = seconds; timerEnd = Date.now() + seconds*1000;
-      $("timer").classList.add("open");
-      drawTimer();
-      clearInterval(timerInt);
-      timerInt = setInterval(function(){
-        if(Date.now() >= timerEnd){ timerDone(); } else drawTimer();
-      }, 250);
-    }
-    function drawTimer(){
-      var left = Math.max(0, Math.ceil((timerEnd - Date.now())/1000));
-      var mm = Math.floor(left/60), ss = String(left%60).padStart(2,"0");
-      var pct = timerTotal ? Math.max(0, Math.min(100, (timerEnd-Date.now())/(timerTotal*1000)*100)) : 0;
-      $("timer").innerHTML = '<div class="t-row"><div><div class="t-label">Rest</div>'
-        + '<div class="t-time">'+mm+':'+ss+'</div></div>'
-        + '<p style="margin:0;color:#cfe0ff" class="small">Breathe. Shake it out.<br>Next set when the timer ends.</p></div>'
-        + '<div class="t-bar"><div class="t-fill" style="width:'+pct+'%"></div></div>'
-        + '<div class="t-btns"><button data-action="timer-adjust" data-delta="-15">−15s</button>'
-        + '<button data-action="timer-adjust" data-delta="15">+15s</button>'
-        + '<button class="skip" data-action="timer-skip">Skip rest</button></div>';
-    }
-    function timerDone(){
-      clearInterval(timerInt);
-      if(navigator.vibrate) navigator.vibrate([200,100,200]);
-      try{
-        if(!audioCtx) audioCtx = new (window.AudioContext||window.webkitAudioContext)();
-        if(audioCtx.state==="suspended") audioCtx.resume();
-        [0,0.25].forEach(function(t){
-          var o = audioCtx.createOscillator(), g = audioCtx.createGain();
-          o.frequency.value = 880; o.connect(g); g.connect(audioCtx.destination);
-          g.gain.setValueAtTime(0.001, audioCtx.currentTime+t);
-          g.gain.exponentialRampToValueAtTime(0.25, audioCtx.currentTime+t+0.03);
-          g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime+t+0.22);
-          o.start(audioCtx.currentTime+t); o.stop(audioCtx.currentTime+t+0.25);
-        });
-      }catch(e){}
-      $("timer").innerHTML = '<div class="t-row"><div><div class="t-label">Rest done</div>'
-        + '<div class="t-time" style="font-size:30px">Next set — go</div></div></div>'
-        + '<div class="t-btns" style="margin-top:12px"><button class="skip" data-action="timer-skip">Got it</button></div>';
-      setTimeout(stopTimer, 4000);
-    }
-    function stopTimer(){ clearInterval(timerInt); $("timer").classList.remove("open"); }
-
     /* ================= events ================= */
     document.addEventListener("click", function(e){
       var el = e.target.closest("[data-action]");
@@ -877,7 +871,7 @@
       else if(a==="open-guide"){ openGuide(el.getAttribute("data-id")); }
       else if(a==="close-guide"){ closeGuide(); }
       else if(a==="quit"){ openConfirm(); }
-      else if(a==="confirm-quit"){ closeGuide(); stopTimer(); view="today"; render(); }
+      else if(a==="confirm-quit"){ closeGuide(); breather=null; highlightSet=-1; view="today"; render(); }
       else if(a==="delete-history"){
         var removedEntry = store.history.splice(+el.getAttribute("data-i"),1)[0];
         if(removedEntry && !store.history.some(function(x){ return x.date===removedEntry.date; })){
@@ -886,30 +880,48 @@
         save(); render();
       }
       else if(a==="done-home"){ view="today"; render(); }
-      else if(a==="prev"){ sess().idx = Math.max(0, sess().idx-1); save(); render(); }
+      else if(a==="prev"){ breather=null; highlightSet=-1; sess().idx = Math.max(0, sess().idx-1); save(); render(); }
       else if(a==="next"){
         var s = sess(), w = WORKOUTS[s.workoutId];
+        breather=null; highlightSet=-1;
         if(s.idx >= w.items.length){ finishWorkout(); }
         else { s.idx++; save(); render(); }
       }
       else if(a==="skip-cardio"){ sess().cardio.skipped = true; save(); finishWorkout(); }
-      else if(a==="cardio-machine"){ sess().cardio.machine = el.getAttribute("data-m"); sess().cardio.skipped=false; save(); render(); }
+      else if(a==="cardio-machine"){ sess().cardio.machine = el.getAttribute("data-m"); sess().cardio.skipped=false; save(); render(true); }
       else if(a==="set-toggle"){
         var s2 = sess(), w2 = WORKOUTS[s2.workoutId], exId = w2.items[s2.idx][0];
-        var set = s2.sets[exId][+el.getAttribute("data-set")];
-        set.done = !set.done; save(); render();
-        if(set.done) startTimer(90);
+        var si = +el.getAttribute("data-set"), set = s2.sets[exId][si];
+        set.done = !set.done; highlightSet = -1;
+        if(set.done){
+          var nextSet = -1;
+          for(var k=si+1;k<s2.sets[exId].length;k++){ if(!s2.sets[exId][k].done){ nextSet=k; break; } }
+          if(nextSet<0) for(var j=0;j<si;j++){ if(!s2.sets[exId][j].done){ nextSet=j; break; } }
+          breather = {exId:exId, setIdx:si, nextSet:nextSet,
+                      line:BREATHER_LINES[breatherCount++ % BREATHER_LINES.length]};
+        } else if(breather && breather.exId===exId && breather.setIdx===si){
+          breather = null;
+        }
+        save(); render(true);
+        if(set.done) scrollToEl($("breather"));
+      }
+      else if(a==="breather-ready"){
+        if(!breather) return;
+        var s3 = sess(), next = breather.nextSet;
+        breather = null;
+        if(next >= 0){
+          highlightSet = next; render(true);
+          var row = $("set-row-"+next);
+          scrollToEl(row);
+          var chk = row && row.querySelector(".check");
+          if(chk) chk.focus({preventScroll:true});
+        } else {
+          highlightSet = -1; s3.idx++; save(); render();
+        }
       }
       else if(a==="step"){
         var field = el.getAttribute("data-field"), delta = +el.getAttribute("data-delta");
         applyField(field, +el.getAttribute("data-set"), delta, true);
-      }
-      else if(a==="timer-skip"){ stopTimer(); }
-      else if(a==="timer-adjust"){
-        var d = +el.getAttribute("data-delta");
-        timerEnd += d*1000; timerTotal = Math.max(10, timerTotal + d);
-        if(timerEnd < Date.now()+1000) timerEnd = Date.now()+1000;
-        drawTimer();
       }
     });
     function applyField(field, setIdx, value, isDelta){
@@ -920,7 +932,7 @@
         var w = WORKOUTS[s.workoutId], exId = w.items[s.idx][0], set = s.sets[exId][setIdx];
         set[field] = Math.max(0, isDelta ? (+set[field]||0)+value : value);
       }
-      save(); render();
+      save(); render(true);
     }
     document.addEventListener("change", function(e){
       var el = e.target;
